@@ -39,7 +39,7 @@ CFLAGS  += $(shell pkg-config --cflags openssl 2>/dev/null)
 LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
 
 TARGET  = server
-OBJ     = examples.o server.o
+OBJ     = src/examples.o src/server.o
 
 # Linking step: combine object files into the final executable
 # -> this step happens after all individual source files are compiled into object files
@@ -51,7 +51,7 @@ final: $(OBJ)
 # -> compile individual source files (.c) into object files (.o)
 # -> $@ is an automatic variable that represents the target name
 # -> $< is an automatic variable that represents the first prerequisite
-%.o: %.c
+%/.o: %.c
 	echo "Compiling $< into object file $@"
 	$(CC) $(CFLAGS) -c $< -o $@
 
