@@ -1,5 +1,6 @@
 #include "../messages.h"
 #include <stdio.h>
+#include <inttypes.h>
 
 uint64_t little_endian_test(uint64_t value)
 {
@@ -25,9 +26,9 @@ void examples()
     uint64_t big_endian_value = htobe64(original_value);
 
     // Print in hexadecimal to see the byte order
-    printf("Original:          0x%llx\n", original_value);
-    printf("Little-Endian:     0x%llx\n", little_endian_value);
-    printf("Big-Endian:        0x%llx\n", big_endian_value);
+    printf("Original:          0x%" PRIx64 "\n", original_value);
+    printf("Little-Endian:     0x%" PRIx64 "\n", little_endian_value);
+    printf("Big-Endian:        0x%" PRIx64 "\n", big_endian_value);
 
     // EXAMPLE 2
 
@@ -46,7 +47,7 @@ void examples()
     uint64_t big_endian_value2 = htobe64(original_value2);
 
     // Print in hexadecimal to see the byte order
-    printf("Original:          0x%llx\n", original_value2);
-    printf("Little-Endian:     0x%llx\n", little_endian_value2);
-    printf("Big-Endian:        0x%llx\n", big_endian_value2);
+    printf("Original:          0x%" PRIx64 "\n", original_value2);
+    printf("Little-Endian:     0x%" PRIx64 "\n", little_endian_value2);
+    printf("Big-Endian:        0x%" PRIx64 "\n", big_endian_value2);
 }
