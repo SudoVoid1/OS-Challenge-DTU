@@ -65,11 +65,23 @@ git clone <repository-url>
 
 ### Experiments
 
-1. Create a new branch for each experiment (e.g., `exp1_threads`, `exp2_epoll`)
-2. Create a new folder in `experiments/` for each experiment to store related files
-3. Commit and push your changes to the respective branch
-4. Merge the experiment branches into `main` after completing each experiment
-5. Document your experiments in the `README.md` file
+```
+experiments/
+ ├── exp-threads/
+ │   ├── Makefile
+ │   └── server.c
+ ├── exp-multiprocess/
+ │   ├── Makefile
+ │   └── server.c
+ └── exp-epoll/
+     ├── Makefile
+     └── server.c
+```
+
+1. Create a new folder in `experiments/` for each experiment to store related files
+2. Commit and push your changes to the respective branch
+3. Merge the experiment branches into `main` after completing each experiment
+4. Document your experiments in the `README.md` file
 
 ## Dependencies
 
