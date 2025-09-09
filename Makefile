@@ -28,9 +28,9 @@ CC      = gcc
 CFLAGS  = -Wall -Wno-implicit-function-declaration -O3
 
 # Check if OpenSSL is installed (see Internal-README for installation instructions)
-ifneq ($(shell pkg-config --exists openssl && echo yes),yes)
-$(error OpenSSL development libraries are not installed. Please install them to proceed.)
-endif
+# ifneq ($(shell pkg-config --exists openssl && echo yes),yes)
+# $(error OpenSSL development libraries are not installed. Please install them to proceed.)
+# endif
 
 # Use pkg-config to get OpenSSL flags
 # -> $(shell...) executes a command in the system's shell and captures its standard output
