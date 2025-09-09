@@ -37,7 +37,7 @@ Create an SSH key on your VM.
 ssh-keygen
 ```
 
-Now just accept the default destination and choose a passkey. Afterwards, print the public key:
+Now just accept the default destination and choose no passkey for ease of use (otherwise you have to enter a passkey every time you do `git pull`). Afterwards, print the public key:
 
 ```bash
 cat ~/.ssh/id_rsa.pub
@@ -49,6 +49,65 @@ Add the key to your GitLab account and then clone the repository:
 git clone <repository-url>
 ```
 
+### Creating a TCP connection
+
+Start both VMs: for that, run `vagrant up` from the `common` folder where you created the VMs.
+
+---
+
+#### Server (our implementation)
+
+Connect to `server` from your host machine with:
+
+```bash
+vagrant ssh server
+```
+
+Then, make sure the code is up to date and compiled, after which you can start the server:
+
+```bash
+vagrant@server: cd os-challenge-common
+vagrant@server: git pull                    # pull latest changes
+vagrant@server: make clean
+vagrant@server: make                        # compile code
+vagrant@server: cd arm64/bin/linux
+vagrant@server: ./server <port>             # start server
+```
+
+---
+
+#### Client (provided implementation)
+
+Connect to `client` from your host machine with:
+
+```bash
+vagrant ssh <id>
+```
+
+Then, inside the VM, navigate to the `arm64/bin/linux` folder inside `os-challenge-common` and create a request to `server`:
+
+```bash
+vagrant@client:~/os-challenge-common/arm64/bin/linux$ ./client <hostname> <port> <seed> <total> <start> <difficulty> <rep> <delay> <lambda>
+```
+
+For example:
+
+```bash
+vagrant@client:~/os-challenge-common/arm64/bin/linux$ ./client localhost 100  3 1 3 50 100 0
+
+**********************************
+DTU - OS Challenge - Client v0.20
+**********************************
+Total requests: 3
+Start: 1
+Difficulty: 3
+Repetition probability (%): 50
+Request delay (us): 100
+Priority disabled
+```
+
+If the `server.c` code is running correctly, you should see that the `client` correctly connects to the `server` on socket `<port>`.
+
 ## Workflow
 
 ### General
@@ -58,7 +117,7 @@ git clone <repository-url>
 3. Test compilation with `make`
 4. Sync repo to the VM:
     - Open VM (`server`)
-    - (Clone the repo)[#] if not already done
+    - Navigate to the repo folder `os-challenge-bruteforcebrigade`
     - Pull the latest changes:
         ```bash
         git pull
@@ -69,7 +128,12 @@ git clone <repository-url>
     make
     ```
 6. Run on the VM
-7. Repeat until stable
+7. Create request from the `client`
+    - Similar booting process as above (`ssh <id>`, `cd ...`, `git pull`, `make clean`, `make`)
+    - Navigate to `os-challenge-common/arm64/bin/linux`
+    - Run `./client` with the appropriate parameters
+
+---
 
 ### Experiments
 
