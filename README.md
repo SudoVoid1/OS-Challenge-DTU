@@ -57,3 +57,20 @@ This will generate an executable named `server`, which you can run with:
 ## Experiments
 
 TODO
+
+### Experiment 1: _xxx_
+
+<details>
+
+<summary>Details</summary>
+
+| Description  | Value      |
+| ------------ | ---------- |
+| Conducted by | name       |
+| Date         | YYYY-MM-DD |
+
+</details>
+
+### Experiment 2: _xxx_
+
+### ...
