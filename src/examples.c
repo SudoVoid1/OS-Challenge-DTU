@@ -1,4 +1,5 @@
 #include "../messages.h"
+#include <stdio.h>
 
 uint64_t little_endian_test(uint64_t value)
 {
