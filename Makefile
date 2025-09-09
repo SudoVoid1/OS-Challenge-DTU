@@ -39,7 +39,7 @@ CFLAGS  += $(shell pkg-config --cflags openssl 2>/dev/null)
 LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
 
 TARGET  = server
-OBJ     = test.o server.o
+OBJ     = examples.o server.o
 
 # Linking step: combine object files into the final executable
 # -> this step happens after all individual source files are compiled into object files
