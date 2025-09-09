@@ -21,7 +21,11 @@ There is a Makefile provided for building the project. To compile the code, run:
 make
 ```
 
-This will generate an executable named `server`.
+This will generate an executable named `server`, which you can run with:
+
+```bash
+./server <port>
+```
 
 ## Comments
 

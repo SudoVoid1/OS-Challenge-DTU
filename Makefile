@@ -25,7 +25,7 @@
 # C compiler
 CC      = gcc 
 # flags: Warn-All, optimization O2, ...
-CFLAGS  = -Wall -Wno-implicit-function-declaration -O2 
+CFLAGS  = -Wall -Wno-implicit-function-declaration -O3
 
 # Check if OpenSSL is installed (see README for installation instructions)
 ifneq ($(shell pkg-config --exists openssl && echo yes),yes)
