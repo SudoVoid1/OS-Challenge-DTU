@@ -2,6 +2,45 @@
 
 This is our internal README file to get started.
 
+## Getting started
+
+Follow the Mac/Windows instructions in the professor's file to install Vagrant and VMWare Fusion first. Then, proceed below.
+
+### Run the Vagrant VM
+
+Inside the `arm64` or `x86` folder, run:
+
+```bash
+vagrant up
+```
+
+Now the VM should open automatically in VMWare Fusion. **Don't close it**, but also don't continue working in the VM window.\
+Instead, connect to it via **your own terminal** (so that you can copy-paste stuff):
+
+```bash
+vagrant ssh
+```
+
+### Cloning the repository
+
+Create an SSH key on your VM.
+
+```bash
+ssh-keygen
+```
+
+Now just accept the default destination and choose a passkey. Afterwards, print the public key:
+
+```bash
+cat ~/.ssh/id_rsa.pub
+```
+
+Add the key to your GitLab account and then clone the repository:
+
+```bash
+git clone <repository-url>
+```
+
 ## Workflow
 
 ### General
@@ -11,7 +50,7 @@ This is our internal README file to get started.
 3. Test compilation with `make`
 4. Sync repo to the VM:
     - Open VM (`server`)
-    - Clone the repo if not already done
+    - (Clone the repo)[#] if not already done
     - Pull the latest changes:
         ```bash
         git pull
