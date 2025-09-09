@@ -27,7 +27,7 @@ CC      = gcc
 # flags: Warn-All, optimization O2, ...
 CFLAGS  = -Wall -Wno-implicit-function-declaration -O3
 
-# Check if OpenSSL is installed (see README for installation instructions)
+# Check if OpenSSL is installed (see Internal-README for installation instructions)
 ifneq ($(shell pkg-config --exists openssl && echo yes),yes)
 $(error OpenSSL development libraries are not installed. Please install them to proceed.)
 endif
@@ -39,7 +39,7 @@ CFLAGS  += $(shell pkg-config --cflags openssl 2>/dev/null)
 LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
 
 TARGET  = server
-OBJ     = src/examples.o src/server.o
+OBJ     = src/examples.o server.o
 
 # Linking step: combine object files into the final executable
 # -> this step happens after all individual source files are compiled into object files
