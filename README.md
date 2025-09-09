@@ -1,92 +1,85 @@
 # OS Challenge - BruteForceBrigade
 
+## Dependencies
 
+### SSL
 
-## Getting started
+-   **Linux**: Install OpenSSL development libraries using your package manager. For example, on Debian-based systems, run:
+    ```bash
+    sudo apt-get install libssl-dev
+    ```
+-   **macOS**: Install OpenSSL via Homebrew:
+    ```bash
+    brew install openssl
+    ```
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Building the project
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+There is a Makefile provided for building the project. To compile the code, run:
 
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
-
+```bash
+make
 ```
-cd existing_repo
-git remote add origin https://gitlab.gbar.dtu.dk/bruteforcebrigade/os-challenge-bruteforcebrigade.git
-git branch -M main
-git push -uf origin main
-```
 
-## Integrate with your tools
+This will generate an executable named `server`.
 
-- [ ] [Set up project integrations](https://gitlab.gbar.dtu.dk/bruteforcebrigade/os-challenge-bruteforcebrigade/-/settings/integrations)
+## Comments
 
-## Collaborate with your team
+### Endianness
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+Denote:
 
-## Test and Deploy
+-   MSB = _Most Significant <u>Byte</u>_ (the "big end")
+-   LSB = _Least Significant <u>Byte</u>_ (the "little end").
 
-Use the built-in continuous integration in GitLab.
+We use the following 4-byte (32-bit) hexadecimal number as an example: `0x87654321`:
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+| MSB  |      |      | LSB  |
+| ---- | ---- | ---- | ---- |
+| 0x87 | 0x65 | 0x43 | 0x21 |
 
-***
+Depending on which byte (the MSB or the LSB) is stored at the **<u>lowest</u>** memory address, we distinguish between Big Endian and Little Endian systems.
 
-# Editing this README
+#### Big Endian
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+-   The **<u>M</u>SB** is stored at the lowest memory address.
+-   **Network Order**: the standard byte order for network protocols is Big Endian.
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+| Address | Value                  |
+| ------- | ---------------------- |
+| 0x00    | **0x87** (=<u>M</u>SB) |
+| 0x01    | 0x65                   |
+| 0x02    | 0x43                   |
+| 0x03    | 0x21                   |
 
-## Name
-Choose a self-explaining name for your project.
+So, the bytes are stored in memory as: `87 65 43 21`
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+#### Little Endian
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+-   The **<u>L</u>SB** is stored at the lowest memory address.
+-   **Clients**: Most modern systems (like x86 and ARM) use Little Endian.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+| Address | Value                  |
+| ------- | ---------------------- |
+| 0x00    | **0x21** (=<u>L</u>SB) |
+| 0x01    | 0x43                   |
+| 0x02    | 0x65                   |
+| 0x03    | 0x87                   |
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+So, the bytes are stored in memory as: `21 43 65 87`
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Datatypes
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+-   `htole64` and `htobe64` expect a **64-bit unsigned integer** as input and return a 64-bit unsigned integer.
+-   The standard C type for a 64-bit unsigned integer is `uint64_t` (defined in `<stdint.h>`).
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Function explanation
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+-   `htobe64` (Host to Big-Endian):\
+    This function converts a 64-bit integer from the host's native byte order to a big-endian representation. If the host is already big-endian, the function does nothing. If the host is little-endian, it reverses the order of the bytes.
+-   `htole64` (Host to Little-Endian):\
+    This function converts a 64-bit integer from the host's native byte order to a little-endian representation. If the host is already little-endian (like most modern computers), the function does nothing. If the host is big-endian, it reverses the byte order.
+-   `be64toh` (Big-Endian to Host):\
+    This function performs the reverse operation of htobe64. It converts a 64-bit integer from a big-endian representation to the host's native byte order. This is useful when reading data from a network stream or file that is known to be in big-endian format.
+-   `le64toh` (Little-Endian to Host):\
+    This function performs the reverse of htole64. It converts a 64-bit integer from a little-endian representation to the host's native byte order. This is commonly used when reading data from files created on a little-endian machine.
