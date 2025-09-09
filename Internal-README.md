@@ -15,10 +15,18 @@ vagrant up
 ```
 
 Now the VM should open automatically in VMWare Fusion. **Don't close it**, but also don't continue working in the VM window.\
-Instead, connect to it via **your own terminal** (so that you can copy-paste stuff):
+Instead, connect to it via **your own terminal** (so that you can copy-paste stuff).
+
+See all running Vagrant VMs with:
 
 ```bash
-vagrant ssh
+vagrant global-status
+```
+
+Connect to the VM with:
+
+```bash
+vagrant ssh <id>
 ```
 
 ### Cloning the repository
