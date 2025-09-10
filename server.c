@@ -1,81 +1,164 @@
+
 #include <stdio.h>
 #include <stdint.h>
-#include <stdlib.h>    // For exit, atoi
-#include <string.h>    // For memset
-#include <unistd.h>    // For close
-#include <arpa/inet.h> // For sockaddr_in, inet_ntoa, htons, h
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include "messages.h"
 
-void start_listening(uint16_t port)
+// Packet sizes from messages.h
+#define REQUEST_SIZE PACKET_REQUEST_SIZE
+#define RESPONSE_SIZE PACKET_RESPONSE_SIZE
+
+// Server port
+#define SERVER_PORT 12345
+
+/*
+This function handles a single client request.
+
+Input:
+    - client_fd: file descriptor for the connected client socket
+        - A file descriptor is a small, non-negative integer that uniquely identifies a file, socket, or other I/O resource in an operating system
+        - When you call a function like socket() to create a new socket, the function returns an int value, which is the file descriptor.
+*/
+int handle_request(int client_fd)
 {
-    // Implementation of the server start logic
-    printf("Initialising a server on port %u...\n", port);
+    // Buffer for request and response
+    uint8_t request[REQUEST_SIZE];
+    uint8_t response[RESPONSE_SIZE];
 
-    // Step 1: Create a TCP socket
-    //  -> AF_INET: The address family for IPv4
-    //  -> SOCK_STREAM: TCP (stream-based)
-    //  -> 0: use default protocol for given socket type
-    int server_fd = socket(AF_INET, SOCK_STREAM, 0);
+    // ssize_t is used for byte counts
+    ssize_t bytes_read = 0, total_read = 0;
+
+    // read exactly REQUEST_SIZE bytes
+    while (total_read < REQUEST_SIZE)
+    {
+        // read returns number of bytes read
+        bytes_read = read(client_fd, request + total_read, REQUEST_SIZE - total_read);
+
+        // check for read error or connection closed
+        if (bytes_read <= 0)
+            // error -> return -1
+            return -1;
+
+        // increment the byte count
+        total_read += bytes_read;
+    }
+
+    // Parse request packet
+    uint8_t hash[32];
+
+    // Extract fields from the request
+    // memcpy(destination, source, size)
+    memcpy(hash, request + PACKET_REQUEST_HASH_OFFSET, 32);
+
+    // Extract start, end, priority
+    // Convert from big-endian to host byte order
+    uint64_t start = be64toh(*(uint64_t *)(request + PACKET_REQUEST_START_OFFSET));
+    uint64_t end = be64toh(*(uint64_t *)(request + PACKET_REQUEST_END_OFFSET));
+    uint8_t prio = request[PACKET_REQUEST_PRIO_OFFSET];
+
+    // TODO: Reverse hash logic here
+    // For now, just echo start as the answer
+    uint64_t answer = start;
+
+    // Prepare response packet (answer in big-endian/network order)
+    uint64_t answer_be = htobe64(answer);
+
+    // memcpy(destination address, source address, size in bytes)
+    memcpy(response, &answer_be, 8);
+
+    // First keep track of total bytes sent
+    ssize_t total_sent = 0, sent = 0;
+
+    // Send the actual response
+    while (total_sent < RESPONSE_SIZE)
+    {
+        // write returns number of bytes sent
+        sent = write(client_fd, response + total_sent, RESPONSE_SIZE - total_sent);
+
+        // check for write error
+        if (sent <= 0)
+            return -1;
+
+        // increment total bytes sent
+        total_sent += sent;
+    }
+
+    // Success
+    return 0;
+}
+
+int main()
+{
+    // server_fd = server file descriptor (listening socket)
+    // client_fd = client connection socket (accepted connection)
+    int server_fd, client_fd;
+
+    // sockaddr_in = structure for IPv4 addresses
+    struct sockaddr_in addr;
+
+    // addrlen = size of the address structure, stored in a variable of type socklen_t
+    socklen_t addrlen = sizeof(addr);
+
+    // Create socket
+    // socket(domain, type, protocol) returns a file descriptor (server_fd) for the new socket
+    server_fd = socket(AF_INET, SOCK_STREAM, 0);
+
+    // Check for socket creation error
     if (server_fd < 0)
     {
-        perror("Socket failed");
-        exit(EXIT_FAILURE);
+        perror("socket");
+        exit(1);
     }
 
-    // Optional: allow reuse of the address if program restarts quickly
+    // Allow reuse of the address
     int opt = 1;
-    if (setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt)) < 0)
+    setsockopt(server_fd, SOL_SOCKET, SO_REUSEADDR, &opt, sizeof(opt));
+
+    // Bind socket to address and port
+    // memset(pointer to memory, value to set, number of bytes)
+    memset(&addr, 0, sizeof(addr));
+    // Set address family, IP address, and port
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    addr.sin_port = htons(SERVER_PORT);
+
+    // Bind the socket
+    if (bind(server_fd, (struct sockaddr *)&addr, sizeof(addr)) < 0)
     {
-        perror("Setsockopt failed");
-        close(server_fd);
-        exit(EXIT_FAILURE);
+        perror("bind");
+        exit(1);
     }
 
-    // Step 2: Define server address
-    struct sockaddr_in server_addr;
-    memset(&server_addr, 0, sizeof(server_addr)); // Clear memory
-    server_addr.sin_family = AF_INET;             // IPv4
-    server_addr.sin_addr.s_addr = INADDR_ANY;     // Accept connections from any IP
-    server_addr.sin_port = htons(port);           // Convert port to network byte order
-
-    // Step 3: Bind socket to IP/Port
-    if (bind(server_fd, (struct sockaddr *)&server_addr, sizeof(server_addr)) < 0)
+    // Listen for incoming connections
+    if (listen(server_fd, 10) < 0)
     {
-        perror("bind failed");
-        close(server_fd);
-        exit(EXIT_FAILURE);
+        perror("listen");
+        exit(1);
     }
 
-    // Step 4: Put socket into listening mode
-    // Second argument: backlog (max number of pending connections)
-    if (listen(server_fd, 5) < 0)
+    printf("Server listening on port %d...\n", SERVER_PORT);
+
+    // Main loop: accept and handle incoming connections
+    while (1)
     {
-        perror("Listen failed");
-        close(server_fd);
-        exit(EXIT_FAILURE);
+        client_fd = accept(server_fd, (struct sockaddr *)&addr, &addrlen);
+        if (client_fd < 0)
+        {
+            perror("accept");
+            continue;
+        }
+        // Handle one request per connection
+        handle_request(client_fd);
+        close(client_fd);
     }
 
-    printf("Server listening on port %d...\n", port);
-
-    // Step 5: Accept a client connection
-    struct sockaddr_in client_addr;
-    socklen_t client_len = sizeof(client_addr);
-
-    int client_fd = accept(server_fd, (struct sockaddr *)&client_addr, &client_len);
-    if (client_fd < 0)
-    {
-        perror("Accept failed");
-        close(server_fd);
-        exit(EXIT_FAILURE);
-    }
-
-    printf("Client connected from %s:%d\n",
-           inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port));
-
-    // (Here you could use recv() and send() to communicate with the client)
-
-    // Close sockets after use
-    close(client_fd);
+    // Close the server socket (unreachable code)
     close(server_fd);
+    return 0;
 }
 
 /*
