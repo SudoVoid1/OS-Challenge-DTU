@@ -46,6 +46,12 @@ int handle_request(int client_fd)
 
     // Parse request packet
     uint8_t hash[32];
+    printf("Received request for hash: ");
+    for (int i = 0; i < 32; i++)
+    {
+        printf("%02x", request[i]);
+    }
+    printf("\n");
 
     // Extract fields from the request
     // memcpy(destination, source, size)
@@ -58,8 +64,7 @@ int handle_request(int client_fd)
     uint8_t prio = request[PACKET_REQUEST_PRIO_OFFSET];
 
     // TODO: Reverse hash logic here
-    // For now, just echo start as the answer
-    uint64_t answer = start;
+    uint64_t answer = 69; // Placeholder answer
 
     // Prepare response packet (answer in big-endian/network order)
     uint64_t answer_be = htobe64(answer);
@@ -143,6 +148,8 @@ int start_listening(uint16_t port)
     while (1)
     {
         client_fd = accept(server_fd, (struct sockaddr *)&addr, &addrlen);
+        printf("Accepted connection from %s:%d\n",
+               inet_ntoa(addr.sin_addr), ntohs(addr.sin_port));
         if (client_fd < 0)
         {
             perror("accept");
