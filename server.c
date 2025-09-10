@@ -12,9 +12,6 @@
 #define REQUEST_SIZE PACKET_REQUEST_SIZE
 #define RESPONSE_SIZE PACKET_RESPONSE_SIZE
 
-// Server port
-#define SERVER_PORT 12345
-
 /*
 This function handles a single client request.
 
@@ -91,7 +88,7 @@ int handle_request(int client_fd)
     return 0;
 }
 
-int main()
+int start_listening(uint16_t port)
 {
     // server_fd = server file descriptor (listening socket)
     // client_fd = client connection socket (accepted connection)
@@ -124,7 +121,7 @@ int main()
     // Set address family, IP address, and port
     addr.sin_family = AF_INET;
     addr.sin_addr.s_addr = htonl(INADDR_ANY);
-    addr.sin_port = htons(SERVER_PORT);
+    addr.sin_port = htons(port);
 
     // Bind the socket
     if (bind(server_fd, (struct sockaddr *)&addr, sizeof(addr)) < 0)
@@ -140,7 +137,7 @@ int main()
         exit(1);
     }
 
-    printf("Server listening on port %d...\n", SERVER_PORT);
+    printf("Server listening on port %d...\n", port);
 
     // Main loop: accept and handle incoming connections
     while (1)
@@ -180,12 +177,7 @@ int main(int argc, char *argv[])
     }
     else
     {
-        // atoi = ascii to integer
-        // -> convert the string to an integer
-        // -> remove the leading zeros
-        // (e.g. "000123" -> 123)
         uint16_t port = (uint16_t)atoi(argv[1]);
-
         start_listening(port);
     }
 
