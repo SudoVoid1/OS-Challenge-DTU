@@ -49,6 +49,17 @@ Add the key to your GitLab account and then clone the repository:
 git clone <repository-url>
 ```
 
+### Before you start coding
+
+I recommend:
+
+-   watching the 2 video lectures on C programming
+-   watching the video lecture on TCP/IP to get a good understanding of the internet protocols
+
+### Making a basic TCP server
+
+Follow [this guide](https://www.tutorialspoint.com/unix_sockets/index.htm) to create a basic TCP server. I've already put some code in `server.c` that accepts a connection, reads the data sent by the `client` VM and sends a (placeholder `69`) response back.
+
 ### Creating a TCP connection
 
 Start both VMs: for that, run `vagrant up` from the `common` folder where you created the VMs.
@@ -145,7 +156,7 @@ experiments/
  ├── exp-multiprocess/
  │   ├── Makefile
  │   └── server.c
- └── exp-epoll/
+ └── exp-.../
      ├── Makefile
      └── server.c
 ```
@@ -169,6 +180,8 @@ experiments/
     ```
 
 ## Knowledge Base
+
+Here, you can find some useful concepts that might help you during the challenge.
 
 ### Endianness
 
@@ -215,8 +228,7 @@ So, the bytes are stored in memory as: `21 43 65 87`
 
 ### Datatypes
 
--   `htole64` and `htobe64` expect a **64-bit unsigned integer** as input and return a 64-bit unsigned integer.
--   The standard C type for a 64-bit unsigned integer is `uint64_t` (defined in `<stdint.h>`).
+Check the [Wikipedia page](https://en.wikipedia.org/wiki/C_data_types) for a good overview of how different data types are represented in memory.
 
 ### Function explanation
 
