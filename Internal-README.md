@@ -197,11 +197,15 @@ Here, you can find some useful concepts that might help you during the challenge
 
 ### Sockets
 
+---
+
 #### File Descriptors
 
 In Unix, every I/O action is done by writing or reading a **file descriptor**. A file descriptor is just an **integer** associated with an open file and it can be a network connection, a text file, a terminal, or something else.
 
 To a programmer, a socket looks and behaves much like a low-level file descriptor. This is because commands such as read() and write() work with sockets in the same way they do with files and pipes.
+
+---
 
 #### What is a socket?
 
@@ -212,6 +216,8 @@ A socket is defined by a combination of three key components:
 -   **Protocol Type**: This specifies the communication protocol being used, most commonly TCP (Transmission Control Protocol) or UDP (User Datagram Protocol).
 
 For example, a socket might be identified as `192.168.1.1:80/TCP`. This signifies a TCP connection to the web server on the device with the IP address `192.168.1.1` through port 80.
+
+---
 
 #### How a socket works
 
@@ -226,6 +232,8 @@ When two programs want to communicate over a network, they **each** create a soc
 -   A server program creates a socket, binds it to a specific IP address and port, and then "_listens_" for incoming connections.
 -   A client program creates its _own_ socket and "_connects_" to the server's socket **using the server's IP address and port number**.
 -   Once a connection is established, data can be transmitted in **both directions** between the two sockets.
+
+---
 
 #### Socket types
 
@@ -245,6 +253,8 @@ The two first types are the most commonly used.
 -   **Raw Sockets**
 -   **Sequenced Packet Sockets**
 
+---
+
 ### IP Addresses
 
 The IP host address, or more commonly just IP address, is used to identify hosts connected to the Internet. IP stands for **Internet Protocol** and refers to the Internet Layer of the overall network architecture of the Internet.
@@ -256,6 +266,8 @@ An IP address is a **32-bit quantity interpreted as four 8-bit numbers or octets
 -   the class of the user network
 
 An IP address is usually written in a dotted-decimal notation of the form N1.N2.N3.N4, where each Ni is a decimal number between 0 and 255 decimal (00 through FF hexadecimal).
+
+---
 
 #### Address classes
 
@@ -269,6 +281,8 @@ IP addresses are managed and created by the Internet Assigned Numbers Authority 
 | D     | 1110          | 224.0.0.0     | 239.255.255.255 |
 | E     | 1111          | 240.0.0.0     | 255.255.255.255 |
 
+---
+
 #### Subnet Masks
 
 A subnet mask is a 32-bit number that masks an IP address and **divides the IP address into two parts**:
@@ -278,6 +292,8 @@ A subnet mask is a 32-bit number that masks an IP address and **divides the IP a
 
 A subnet mask consists of a series of ones followed by a series of zeros.
 
+---
+
 #### Host Names
 
 A host name is a **textual label** that corresponds to the **numerical IP address** of a host. Host names are easier to remember than IP addresses.\
@@ -286,21 +302,25 @@ The correspondence between host names and IP addresses is maintained in a file c
 Entries in this file look like the following:
 
 ```plaintext
-127.0.0.1 localhost
-192.217.44.207 nalanda metro
-153.110.31.18 netserve
-153.110.31.19 mainserver centeral
-153.110.31.20 samsonite
-64.202.167.10 ns3.secureserver.net
-64.202.167.97 ns4.secureserver.net
-66.249.89.104 www.google.com
-68.178.157.132 services.amrood.com
+127.0.0.1           localhost
+192.217.44.207      nalanda metro
+153.110.31.18       netserve
+153.110.31.19       mainserver centeral
+153.110.31.20       samsonite
+64.202.167.10       ns3.secureserver.net
+64.202.167.97       ns4.secureserver.net
+66.249.89.104       www.google.com
+68.178.157.132      services.amrood.com
 ```
+
+---
 
 #### Server vs Client
 
 -   A **server** is a program that waits for requests from other programs (the clients) and responds to them.
 -   A **client** is a program that sends requests to another program (the server).
+
+---
 
 #### Types of server
 
@@ -312,9 +332,13 @@ Entries in this file look like the following:
     -   Because one process may take longer and another client cannot wait for so long.
     -   The simplest way to write a concurrent server under Unix is to fork a child process to handle each client separately.
 
+---
+
 #### Server-client workflow
 
 ![Socket Client-Server Workflow](images/socket_client_server.gif)
+
+---
 
 ### Endianness
 
@@ -331,6 +355,8 @@ We use the following 4-byte (32-bit) hexadecimal number as an example: `0x876543
 
 Depending on which byte (the MSB or the LSB) is stored at the **<u>lowest</u>** memory address, we distinguish between Big Endian and Little Endian systems.
 
+---
+
 #### Big Endian
 
 -   The **<u>M</u>SB** is stored at the lowest memory address.
@@ -345,6 +371,8 @@ Depending on which byte (the MSB or the LSB) is stored at the **<u>lowest</u>** 
 
 So, the bytes are stored in memory as: `87 65 43 21`
 
+---
+
 #### Little Endian
 
 -   The **<u>L</u>SB** is stored at the lowest memory address.
@@ -358,6 +386,8 @@ So, the bytes are stored in memory as: `87 65 43 21`
 | 0x03    | 0x87                   |
 
 So, the bytes are stored in memory as: `21 43 65 87`
+
+---
 
 ### Datatypes
 
