@@ -58,7 +58,19 @@ I recommend:
 
 ### Making a basic TCP server
 
-Follow [this guide](https://www.tutorialspoint.com/unix_sockets/index.htm) to create a basic TCP server. I've already put some code in `server.c` that accepts a connection, reads the data sent by the `client` VM and sends a (placeholder `69`) response back.
+Follow [this guide](https://www.tutorialspoint.com/unix_sockets/index.htm) to create a basic TCP server. Read first about sockets and TCP connections in the [Knowledge Base](#knowledge-base) below. Afterwards, implement a simple TCP server in your own `c`-file.
+
+I've already put some code in `server.c` that accepts a connection, reads the data sent by the `client` VM and sends a (placeholder `69`) response back.
+
+#### How to create a TCP server (conceptually)
+
+Try this out!
+
+-   Create a socket with the `socket()` system call.
+-   Bind the socket to an address using the `bind()` system call.
+-   Listen for connections with the `listen()` system call.
+-   Accept a connection with the `accept()` system call.
+-   Send and receive data using the `read()` and `write()` system calls.
 
 ### Creating a TCP connection
 
@@ -182,6 +194,127 @@ experiments/
 ## Knowledge Base
 
 Here, you can find some useful concepts that might help you during the challenge.
+
+### Sockets
+
+#### File Descriptors
+
+In Unix, every I/O action is done by writing or reading a **file descriptor**. A file descriptor is just an **integer** associated with an open file and it can be a network connection, a text file, a terminal, or something else.
+
+To a programmer, a socket looks and behaves much like a low-level file descriptor. This is because commands such as read() and write() work with sockets in the same way they do with files and pipes.
+
+#### What is a socket?
+
+A socket is defined by a combination of three key components:
+
+-   **IP Address**: This is the unique identifier for a device on a network (e.g., 192.168.1.1). It specifies the machine where the application is running.
+-   **Port Number**: A logical address that identifies a specific application or service on that machine (e.g., port 80 for HTTP, port 25 for SMTP). It allows multiple applications to use the same IP address without conflict.
+-   **Protocol Type**: This specifies the communication protocol being used, most commonly TCP (Transmission Control Protocol) or UDP (User Datagram Protocol).
+
+For example, a socket might be identified as `192.168.1.1:80/TCP`. This signifies a TCP connection to the web server on the device with the IP address `192.168.1.1` through port 80.
+
+#### How a socket works
+
+Imagine two people trying to talk on the phone.
+
+-   The IP address is like the phone number
+-   The port number is like the extension (+32, +01, ...)
+-   The socket is the _whole_ phone itself: the device you use to make the call.
+
+When two programs want to communicate over a network, they **each** create a socket:
+
+-   A server program creates a socket, binds it to a specific IP address and port, and then "_listens_" for incoming connections.
+-   A client program creates its _own_ socket and "_connects_" to the server's socket **using the server's IP address and port number**.
+-   Once a connection is established, data can be transmitted in **both directions** between the two sockets.
+
+#### Socket types
+
+The two first types are the most commonly used.
+
+-   **Stream Sockets**
+    -   Delivery in a networked environment is guaranteed. They're **connection-oriented** because you need to establish a connection before you can send or receive data.
+    -   If you send through the stream socket three items "A, B, C", they will arrive in the same order − "A, B, C".
+    -   These sockets use **TCP** (Transmission Control Protocol) for data transmission.
+    -   If delivery is impossible, the sender receives an error indicator.
+-   **Datagram Sockets**
+
+    -   Delivery in a networked environment is **not** guaranteed.
+    -   They're **connectionless** because you don't need to have an open connection as in Stream Sockets − you build a packet with the destination information and send it out.
+    -   They use **UDP** (User Datagram Protocol).
+
+-   **Raw Sockets**
+-   **Sequenced Packet Sockets**
+
+### IP Addresses
+
+The IP host address, or more commonly just IP address, is used to identify hosts connected to the Internet. IP stands for **Internet Protocol** and refers to the Internet Layer of the overall network architecture of the Internet.
+
+An IP address is a **32-bit quantity interpreted as four 8-bit numbers or octets**. Each IP address **uniquely** identifies
+
+-   the participating user network
+-   the host on the network
+-   the class of the user network
+
+An IP address is usually written in a dotted-decimal notation of the form N1.N2.N3.N4, where each Ni is a decimal number between 0 and 255 decimal (00 through FF hexadecimal).
+
+#### Address classes
+
+IP addresses are managed and created by the Internet Assigned Numbers Authority (IANA). There are five different address classes. You can determine which class an IP address is in by examining the first four bits of the IP address.
+
+| Class | Leftmost bits | Start address | Finish address  |
+| ----- | ------------- | ------------- | --------------- |
+| A     | 0xxx          | 0.0.0.0       | 127.255.255.255 |
+| B     | 10xx          | 128.0.0.0     | 191.255.255.255 |
+| C     | 110x          | 192.0.0.0     | 223.255.255.255 |
+| D     | 1110          | 224.0.0.0     | 239.255.255.255 |
+| E     | 1111          | 240.0.0.0     | 255.255.255.255 |
+
+#### Subnet Masks
+
+A subnet mask is a 32-bit number that masks an IP address and **divides the IP address into two parts**:
+
+-   network address (the first part of the address that identifies the network)
+-   host address (address of a specific machine on the subnet)
+
+A subnet mask consists of a series of ones followed by a series of zeros.
+
+#### Host Names
+
+A host name is a **textual label** that corresponds to the **numerical IP address** of a host. Host names are easier to remember than IP addresses.\
+The correspondence between host names and IP addresses is maintained in a file called `hosts`. On most of the systems, this file is found in the `/etc` directory.
+
+Entries in this file look like the following:
+
+```plaintext
+127.0.0.1 localhost
+192.217.44.207 nalanda metro
+153.110.31.18 netserve
+153.110.31.19 mainserver centeral
+153.110.31.20 samsonite
+64.202.167.10 ns3.secureserver.net
+64.202.167.97 ns4.secureserver.net
+66.249.89.104 www.google.com
+68.178.157.132 services.amrood.com
+```
+
+#### Server vs Client
+
+-   A **server** is a program that waits for requests from other programs (the clients) and responds to them.
+-   A **client** is a program that sends requests to another program (the server).
+
+#### Types of server
+
+-   **Iterative Server**
+    -   This is the simplest form of server
+    -   A server process serves one client and after completing the first request, it takes request from another client. Meanwhile, another client keeps waiting.
+-   **Concurrent Server**
+    -   This type of server runs multiple concurrent processes to serve many requests at a time
+    -   Because one process may take longer and another client cannot wait for so long.
+    -   The simplest way to write a concurrent server under Unix is to fork a child process to handle each client separately.
+
+#### Server-client workflow
+
+![Socket Client-Server Workflow](images/socket_client_server.gif)
 
 ### Endianness
 
