@@ -1,5 +1,5 @@
 #include <stdint.h>
-#include "messages.h"
+#include "../messages.h"
 
 uint64_t bruteforce(
     const uint8_t *hash, // pointer to the target hash (byte array of length HASH_SIZE)

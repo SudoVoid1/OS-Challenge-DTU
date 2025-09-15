@@ -29,9 +29,9 @@ Connect to the VM with:
 vagrant ssh <id>
 ```
 
-### Cloning the repository
+### Cloning the repository (on the `server` VM)
 
-Create an SSH key on your VM.
+Create an SSH key on your (`server`) VM.
 
 ```bash
 ssh-keygen
@@ -46,7 +46,22 @@ cat ~/.ssh/id_rsa.pub
 Add the key to your GitLab account and then clone the repository:
 
 ```bash
-git clone <repository-url>
+git clone <repository-url> -- or in this case...
+git clone https://gitlab.gbar.dtu.dk/bruteforcebrigade/os-challenge-bruteforcebrigade
+```
+
+### Navigate to the right folders
+
+On the **server** VM:
+
+```bash
+cd os-challenge-bruteforcebrigade
+```
+
+On the **client** VM:
+
+```bash
+cd os-challenge-common
 ```
 
 ### Before you start coding
