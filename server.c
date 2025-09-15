@@ -25,7 +25,7 @@ Input:
 int handle_request(int client_fd)
 {
 
-    print("##### HANDLE REQUEST #####\n");
+    printf("##### HANDLE REQUEST #####\n");
 
     // Buffer for request
     uint8_t request[PACKET_REQUEST_SIZE]; // list of bytes
@@ -127,7 +127,7 @@ int handle_request(int client_fd)
 int start_listening(uint16_t port)
 {
 
-    print("##### START LISTENING #####\n");
+    printf("##### START LISTENING #####\n");
 
     /* *******
     Create server socket
@@ -243,7 +243,7 @@ Input:
 int main(int argc, char *argv[])
 {
 
-    print("##### MAIN #####\n");
+    printf("##### MAIN #####\n");
 
     // run the examples from examples.c
     // examples();

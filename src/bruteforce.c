@@ -22,7 +22,7 @@ uint64_t bruteforce(
     // - the found preimage (uint64_t)
     // - (-1) if not found
 
-    print("##### BRUTEFORCE.c #####\n");
+    printf("##### BRUTEFORCE.c #####\n");
 
     print("Received request to bruteforce hash: ");
     for (int i = 0; i < 32; i++)
