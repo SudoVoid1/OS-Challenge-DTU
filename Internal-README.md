@@ -60,6 +60,10 @@ I recommend:
 
 Follow [this guide](https://www.tutorialspoint.com/unix_sockets/index.htm) to create a basic TCP server. Read first about sockets and TCP connections in the [Knowledge Base](#knowledge-base) below. Afterwards, implement a simple TCP server in your own `c`-file.
 
+Handy pages:
+
+-   [Socket structures](https://www.tutorialspoint.com/unix_sockets/socket_structures.htm)
+
 I've already put some code in `server.c` that accepts a connection, reads the data sent by the `client` VM and sends a (placeholder `69`) response back.
 
 #### How to create a TCP server (conceptually)

@@ -39,7 +39,7 @@ CFLAGS  += $(shell pkg-config --cflags openssl 2>/dev/null)
 LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
 
 TARGET  = server
-OBJ     = src/examples.o server.o
+OBJ     = src/bruteforce.o server.o
 
 # Linking step: combine object files into the final executable
 # -> this step happens after all individual source files are compiled into object files
