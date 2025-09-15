@@ -1,4 +1,7 @@
 #include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <openssl/sha.h> // for SHA256
 #include "../messages.h"
 
 uint64_t bruteforce(

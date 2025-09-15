@@ -46,8 +46,8 @@ cat ~/.ssh/id_rsa.pub
 Add the key to your GitLab account and then clone the repository:
 
 ```bash
-git clone <repository-url> -- or in this case...
-git clone https://gitlab.gbar.dtu.dk/bruteforcebrigade/os-challenge-bruteforcebrigade
+git clone <repository-ssh-url> -- in this case...
+git clone git@gitlab.gbar.dtu.dk:bruteforcebrigade/os-challenge-bruteforcebrigade.git
 ```
 
 ### Navigate to the right folders
