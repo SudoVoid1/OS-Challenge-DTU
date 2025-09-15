@@ -38,15 +38,14 @@ uint64_t bruteforce(
     //   and compare it with the target hash
     for (uint64_t i = start; i < end; i++)
     {
-        // Buffer
+        // Buffer (endianness: little-endian) to store the computed hash
         uint8_t hash_i[SHA256_DIGEST_LENGTH];
         // Convert i to little-endian
         uint64_t i_le = htole64(i);
         // Compute SHA-256 hash of i_le
         SHA256((uint8_t *)&i_le, sizeof(i_le), hash_i);
         // Compare the computed hash with the target hash
-        // memcmp returns 0 if the two hashes are equal
-        if (memcmp(hash, hash_i, SHA256_DIGEST_LENGTH) == 0)
+        if (memcmp(htole64(hash), hash_i, SHA256_DIGEST_LENGTH) == 0)
         {
             printf("Found preimage: %lu\n", i);
             return i;

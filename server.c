@@ -72,6 +72,14 @@ int handle_request(int client_fd)
     //      to the hash array
     memcpy(hash, request + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);
 
+    // Convert from big-endian to host byte order
+    for (int i = 0; i < PACKET_HASH_SIZE; i += 8)
+    {
+        // Convert each 8-byte chunk from big-endian to little-endian
+        uint64_t *chunk = (uint64_t *)(hash + i);
+        *chunk = be64toh(*chunk);
+    }
+
     // 2. Extract START and END
 
     // Convert from big-endian to host byte order
@@ -84,7 +92,9 @@ int handle_request(int client_fd)
     // 3. Extract PRIORITY
 
     // We don't need memcopy, because prio is just one byte
+    // Convert from big-endian to host byte order
     uint8_t prio = request[PACKET_REQUEST_PRIO_OFFSET];
+    prio = be32toh(prio);
 
     /* *****
     ACTUAL DEHASHING LOGIC
