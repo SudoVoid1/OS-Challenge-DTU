@@ -24,7 +24,7 @@ uint64_t bruteforce(
 
     printf("##### BRUTEFORCE.c #####\n");
 
-    print("Received request to bruteforce hash: ");
+    printf("Received request to bruteforce hash: ");
     for (int i = 0; i < 32; i++)
     {
         printf("%02x", hash[i]);
