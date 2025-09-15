@@ -132,10 +132,16 @@ Then, inside the VM, navigate to the `arm64/bin/linux` folder inside `os-challen
 vagrant@client:~/os-challenge-common/arm64/bin/linux$ ./client <hostname> <port> <seed> <total> <start> <difficulty> <rep> <delay> <lambda>
 ```
 
+How to get the hostname?
+
+```bash
+vagrant@server:~$ hostname -I
+```
+
 For example:
 
 ```bash
-vagrant@client:~/os-challenge-common/arm64/bin/linux$ ./client localhost 100  3 1 3 50 100 0
+vagrant@client:~/os-challenge-common/arm64/bin/linux$ ./client localhost 80 100 3 1 3 50 100 0
 
 **********************************
 DTU - OS Challenge - Client v0.20
