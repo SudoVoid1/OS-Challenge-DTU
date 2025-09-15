@@ -27,16 +27,12 @@ CC      = gcc
 # flags: Warn-All, optimization O2, ...
 CFLAGS  = -Wall -Wno-implicit-function-declaration -O3
 
-# Check if OpenSSL is installed (see Internal-README for installation instructions)
-# ifneq ($(shell pkg-config --exists openssl && echo yes),yes)
-# $(error OpenSSL development libraries are not installed. Please install them to proceed.)
-# endif
-
 # Use pkg-config to get OpenSSL flags
 # -> $(shell...) executes a command in the system's shell and captures its standard output
 # -> the standard error stream is sent to /dev/null (discarded) with '2>/dev/null'
 CFLAGS  += $(shell pkg-config --cflags openssl 2>/dev/null)
 LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
+LDFLAGS += -lssl -lcrypto
 
 TARGET  = server
 OBJ     = src/bruteforce.o server.o
