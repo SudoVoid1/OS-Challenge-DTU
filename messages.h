@@ -23,4 +23,7 @@
 #define PACKET_RESPONSE_SIZE 8
 #define PACKET_RESPONSE_ANSWER_OFFSET 0
 
+// own
+#define PACKET_HASH_SIZE 32
+
 #endif

@@ -12,8 +12,6 @@
 // provided by Xefa
 #include "messages.h"
 
-#define PACKET_HASH_SIZE 32
-
 /*
 This function handles a single client request.
 
@@ -64,13 +62,13 @@ int handle_request(int client_fd)
     // 1. Extract HASH
 
     // Parse request packet
-    uint8_t hash[PACKET_HASH_SIZE];
+    uint8_t hash_be[PACKET_HASH_SIZE]; // big-endian (network byte order)
 
     // memcpy(destination, source, size)
     //      copies 32 bytes (length of hash) from the request buffer
     //      (starting at PACKET_REQUEST_HASH_OFFSET)
     //      to the hash array
-    memcpy(hash, request + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);
+    memcpy(hash_be, request + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);
 
     // 2. Extract START and END
 
@@ -78,8 +76,8 @@ int handle_request(int client_fd)
     //      -> we're dereferencing a pointer to uint64_t
     //      -> so we're accessing 8 bytes at a time
     //      -> we don't need memcopy here
-    uint64_t start = be64toh(*(uint64_t *)(request + PACKET_REQUEST_START_OFFSET));
-    uint64_t end = be64toh(*(uint64_t *)(request + PACKET_REQUEST_END_OFFSET));
+    uint64_t start_be = *(uint64_t *)(request + PACKET_REQUEST_START_OFFSET);
+    uint64_t end_be = *(uint64_t *)(request + PACKET_REQUEST_END_OFFSET);
 
     // 3. Extract PRIORITY
     // Priority is a single byte, no conversion needed
@@ -89,19 +87,17 @@ int handle_request(int client_fd)
     ACTUAL DEHASHING LOGIC
     ***** */
 
-    uint64_t answer = bruteforce(hash, start, end, prio);
-    // answer is little-endian!
+    uint64_t answer_be = bruteforce(hash_be, start_be, end_be, prio);
+    // answer is big-endian!
 
     /* *****
     SEND RESPONSE PACKET
     ***** */
 
     // Buffer for response
-    uint8_t response[PACKET_RESPONSE_SIZE];
-    // Answer in big-endian/network order
-    uint64_t answer_be = htobe64(answer);
+    uint8_t response_be[PACKET_RESPONSE_SIZE];
     // Write the answer into the response buffer
-    memcpy(response, &answer_be, 8);
+    memcpy(response_be, &answer_be, 8);
 
     // Keep track of total bytes sent
     ssize_t total_sent = 0, sent = 0;
@@ -110,7 +106,7 @@ int handle_request(int client_fd)
     while (total_sent < PACKET_RESPONSE_SIZE)
     {
         // Write returns number of bytes sent
-        sent = write(client_fd, response + total_sent, PACKET_RESPONSE_SIZE - total_sent);
+        sent = write(client_fd, response_be + total_sent, PACKET_RESPONSE_SIZE - total_sent);
 
         // Check for write error
         if (sent <= 0)
