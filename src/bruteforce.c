@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 // #include <openssl/sha.h> // for SHA256
+#include <inttypes.h>
 #include "../messages.h"
 
 uint64_t bruteforce(
@@ -31,7 +32,7 @@ uint64_t bruteforce(
     }
     printf("\n");
 
-    printf("Bruteforcing from %lu to %lu with priority %u...\n", start, end, prio);
+    printf("Bruteforcing from %" PRIu64 " to %" PRIu64 " with priority %u...\n", start, end, prio);
 
     // Loop the range [start, end),
     //   compute the SHA-256 hash of each number
