@@ -31,15 +31,19 @@ uint64_t bruteforce(
         uint64_t i_le = htole64(i_ho);
 
         // Buffer to store the computed hash
-        uint8_t hash_i[SHA256_DIGEST_LENGTH];
+        uint8_t hash_i[PACKET_HASH_SIZE];
 
         // Compute SHA-256 hash of the little-endian number
         SHA256((uint8_t *)&i_le, sizeof(i_le), hash_i);
 
         // Compare the computed hash (big-endian) with the target hash (also big-endian)
-        if (memcmp(hash_be, hash_i, SHA256_DIGEST_LENGTH) == 0)
+        if (memcmp(hash_be, hash_i, PACKET_HASH_SIZE) == 0)
         {
-            printf("Found preimage: %lu\n, because SHA-256(%lu) == ...\n", i_ho, i_ho);
+
+            printf("Found preimage: %lu\n, because SHA-256(%lu) == %02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x%02x\n", i_ho, i_ho,
+                   hash_i[0], hash_i[1], hash_i[2], hash_i[3], hash_i[4], hash_i[5], hash_i[6], hash_i[7],
+                   hash_i[8], hash_i[9], hash_i[10], hash_i[11], hash_i[12], hash_i[13], hash_i[14], hash_i[15]);
+
             // The return value (the found preimage) must be in network byte order
             return htobe64(i_ho);
         }
