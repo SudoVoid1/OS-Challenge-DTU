@@ -47,7 +47,7 @@ uint64_t bruteforce(
         // Compare the computed hash (big-endian) with the target hash (big-endian!)
         if (memcmp(hash, hash_i, SHA256_DIGEST_LENGTH) == 0)
         {
-            printf("Found preimage: %lu\n", i);
+            printf("Found preimage: %lu\n, because SHA-256(%lu) == %s\n", i, i, hash);
             return i;
         }
     }
