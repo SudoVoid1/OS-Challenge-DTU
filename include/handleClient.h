@@ -1,5 +1,5 @@
-#ifndef HANDLECLIENT.H
-#define HANDLECLIENT
+#ifndef HANDLECLIENT_H
+#define HANDLECLIENT_H
 
 #include <netinet/in.h>
 
