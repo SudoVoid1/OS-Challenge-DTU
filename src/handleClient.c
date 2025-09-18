@@ -70,7 +70,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address) {
 	uint64_t end   = be64toh(req.end_be);
 
 
-	// print the request for debugging purposes
+	// Debug (print the start,end, priority values)
 	printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
 		(unsigned long long)start,
 		(unsigned long long)end,
@@ -93,5 +93,10 @@ int handle_client(int client_fd, struct sockaddr_in client_address) {
 	}
 
 	close(client_fd);
-	printf("Client disconnected: %s:%d\n", client_ip, ntohs(client_address.sin_port));
+
+	// Debug (see what client is connected)
+	// printf("Client disconnected: %s:%d\n", client_ip, ntohs(client_address.sin_port));
+
+
+	return 0; //succes 
 }
