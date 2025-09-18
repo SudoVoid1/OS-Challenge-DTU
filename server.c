@@ -4,7 +4,6 @@
 #include <string.h>
 #include <errno.h>
 #include <signal.h>
-#include <sys/_types/_ssize_t.h>
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/wait.h>
