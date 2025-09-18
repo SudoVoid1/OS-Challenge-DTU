@@ -26,6 +26,8 @@
 CC      = gcc 
 # flags: Warn-All, optimization O2, ...
 CFLAGS  = -Wall -Wno-implicit-function-declaration -O3
+# Project headers
+CFLAGS  += -Iinclude
 
 # Use pkg-config to get OpenSSL flags
 # -> $(shell...) executes a command in the system's shell and captures its standard output
@@ -34,8 +36,9 @@ CFLAGS  += $(shell pkg-config --cflags openssl 2>/dev/null)
 LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
 LDFLAGS += -lssl -lcrypto
 
+
 TARGET  = server
-OBJ     = src/bruteforce.o server.o
+OBJ     = src/bruteforce.o src/socketSetup.o server.o
 
 # Linking step: combine object files into the final executable
 # -> this step happens after all individual source files are compiled into object files

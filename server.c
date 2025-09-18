@@ -1,16 +1,29 @@
-
+#include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
+#include <errno.h>
+#include <signal.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 
 // POSIX standard functions
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
 
+//Headers created by us
+#include "include/socketSetup.h"
+
 // provided by Xefa
 #include "messages.h"
+
+
+static volatile sig_atomic_t should_exit = 0;
+
+// Forward declaration for bruteforce implementation in src/bruteforce.c
+uint64_t bruteforce(const uint8_t *hash_be, uint64_t start_be, uint64_t end_be, uint8_t prio_be);
 
 /*
 This function handles a single client request.
@@ -120,114 +133,23 @@ int handle_request(int client_fd)
     return 0;
 }
 
-int start_listening(uint16_t port)
-{
 
-    printf("##### START LISTENING #####\n");
+// Creates a mask for the sigint (CTRL-C) as to not kill the server right away
+static void handle_sigint(int signum) {
+	(void)signum; // voids the original signal, preventing it from killing the server immediately
+	should_exit = 1; //instead changes the flag and allows the server to clean up
+}
 
-    /* *******
-    Create server socket
-    ******** */
-
-    // server_fd = server file descriptor (listening socket)
-    int server_fd;
-
-    // Create socket
-    // socket(domain, type, protocol) returns a file descriptor (server_fd) for the new socket
-    server_fd = socket(AF_INET, SOCK_STREAM, 0);
-
-    printf("The server_fd is: %d\n", server_fd);
-
-    // Check for socket creation error
-    if (server_fd < 0)
-    {
-        perror("socket");
-        exit(1);
-    }
-
-    /* *******
-    Bind the socket to any address and the given port
-    ******** */
-
-    // sockaddr_in = structure for IPv4 addresses
-    struct sockaddr_in addr;
-
-    // addrlen = size of the address structure, stored in a variable of type socklen_t
-    socklen_t addrlen = sizeof(addr);
-
-    // Clear the address structure
-    /*
-        Why ?
-        -> To avoid any garbage values in the structure that could lead to unexpected behavior.
-        -> For example, in a struct sockaddr_in, this ensures fields like sin_family, sin_port, and sin_addr are properly initialized before being explicitly set.
-    */
-    memset(&addr, 0, sizeof(addr));
-
-    // Set address family, IP address, and port
-    addr.sin_family = AF_INET;                // IPv4
-    addr.sin_addr.s_addr = htonl(INADDR_ANY); // Accept connections from any IP address (convert to network byte order)
-    addr.sin_port = htons(port);              // Port number (convert to network byte order)
-
-    // Bind the socket and check for errors
-    if (bind(server_fd, (struct sockaddr *)&addr, sizeof(addr)) < 0)
-    {
-        perror("bind");
-        exit(1);
-    }
-
-    /* *******
-    Listen for incoming connections
-    ******** */
-
-    // Listen for incoming connections
-    /*
-    Second argument of listen(sockfd, backlog) is the BACKLOG:
-        - maximum length of the queue of pending connections
-        - each connection involves a 3-way handshake (SYN, SYN-ACK, ACK), which takes time
-        - a larger backlog allows the server to handle more simultaneous connection attempts
-        - too large a backlog can waste system resources
-    */
-    if (listen(server_fd, 128) < 0)
-    {
-        perror("listen");
-        exit(1);
-    }
-
-    printf("Server listening on port %d...\n", port);
-
-    /* *******
-    Accept and handle incoming connections
-    ******** */
-
-    // client_fd = client connection socket (accepted connection)
-    int client_fd;
-
-    // Main loop: accept and handle incoming connections
-    // until the program is terminated (e.g., via Ctrl+C)
-    while (1)
-    {
-        // Accept a new connection
-        client_fd = accept(server_fd, (struct sockaddr *)&addr, &addrlen);
-
-        printf("Accepted connection from %s:%d\n",
-               inet_ntoa(addr.sin_addr), ntohs(addr.sin_port));
-
-        // Check for accept error
-        if (client_fd < 0)
-        {
-            perror("accept");
-            continue;
-        }
-
-        // Handle one request per connection
-        handle_request(client_fd);
-        // Close the client connection
-        close(client_fd);
-    }
-
-    // Close the server socket (unreachable code)
-    close(server_fd);
-    return 0;
+// Helper function to parse the port or selects a customizable default.
+uint16_t parse_port(const char *arg, int default_port) {
+	if (arg == NULL) return default_port;
+	char *endptr = NULL;
+	long value = strtol(arg, &endptr, 10);
+    // Does a check to see if its a valid port to use
+	if (endptr == arg || *endptr != '\0' || value <= 0 || value > 65535) {
+		return default_port;
+	}
+	return (uint16_t)value;
 }
 
 /*
@@ -243,18 +165,54 @@ int main(int argc, char *argv[])
 
     // run the examples from examples.c
     // examples();
-
+    
     if (argc != 2)
     {
         fprintf(stderr, "Usage: %s <port>\n", argv[0]);
         exit(EXIT_FAILURE);
     }
-    else
-    {
-        uint16_t port = (uint16_t)atoi(argv[1]);
-        start_listening(port);
-    }
+    
+    uint16_t port = parse_port(argv[1], -1);
+    if(port <=0 ) exit(EXIT_FAILURE);
+    
+    // Sets a handler for the parent process 
+	struct sigaction sa;
+	memset(&sa, 0, sizeof(sa));
+	sa.sa_handler = handle_sigint;
+	sigaction(SIGINT, &sa, NULL);
+	sigaction(SIGTERM, &sa, NULL);
+    
+    // Calls to create_listening_socket to create the socket and bind it to the port given in argc.
+	int server_socket_fd = create_listening_socket(port);
+	if (server_socket_fd < 0) {
+		// If the socket creation fails, exit the program since we dont have a server
+		exit(EXIT_FAILURE);
+	}
 
-    // Exit code 0
-    return 0;
+	printf("Server listening on port %d\n", port);
+
+    while (!should_exit) {
+		struct sockaddr_in client_address;
+		socklen_t client_len = sizeof(client_address);
+		int client_fd = accept(server_socket_fd, (struct sockaddr *)&client_address, &client_len); 
+		//accepts a connection from the client and returns a new socket file descriptor (so that we can read and write to it)
+		if (client_fd < 0) {
+			if (errno == EINTR && should_exit) break; //if the signal is interrupted and we should exit, break the loop
+			if (errno == EINTR) continue; 
+			perror("accept"); //if the accept fails, print the error and continue
+			continue;
+		}
+
+		// Handle the client 
+		if (handle_request(client_fd) < 0) {
+			perror("client");
+            exit(EXIT_FAILURE);
+		}
+		close(client_fd);
+	}
+
+	close(server_socket_fd); //Should_EXIT is true, so a signal to kill the server was made, so clean up.
+	printf("Server shutting down.\n");
+	return EXIT_SUCCESS;
+
 }
