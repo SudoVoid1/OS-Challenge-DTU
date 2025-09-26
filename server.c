@@ -98,15 +98,15 @@ int main(int argc, char *argv[])
     if (port <= 0)
         exit(EXIT_FAILURE);
 
-    // Sets a handler for the parent process
-    signal(SIGINT, handle_exit);
-    signal(SIGTERM, handle_exit);
+    // // Sets a handler for the parent process
+    // signal(SIGINT, handle_exit);
+    // signal(SIGTERM, handle_exit);
 
-    // struct sigaction sa;
-    // memset(&sa, 0, sizeof(sa));
-    // sa.sa_handler = handle_exit;
-    // sigaction(SIGINT, &sa, NULL);
-    // sigaction(SIGTERM, &sa, NULL);
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_exit;
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
 
     // Create the listening socket and
     // bind it to the argument (or default) port.
