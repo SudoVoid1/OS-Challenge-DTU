@@ -98,10 +98,9 @@ int main(int argc, char *argv[])
     if (port <= 0)
         exit(EXIT_FAILURE);
 
-    // // Sets a handler for the parent process
-    // signal(SIGINT, handle_exit);
-    // signal(SIGTERM, handle_exit);
-
+    // Handle SIGINT (CTRL-C) and SIGTERM (kill) signals
+    // This allows the server to clean up and exit gracefully
+    // instead of being killed immediately
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
     sa.sa_handler = handle_exit;
@@ -160,7 +159,7 @@ int main(int argc, char *argv[])
     //      --> a signal to kill the server was made
     //      --> clean up
     close(server_socket_fd);
-    printf("Server shutting down.\n");
+    printf("\nServer shutting down.\n");
 
     // Clean up resources and exit
     return EXIT_SUCCESS;
