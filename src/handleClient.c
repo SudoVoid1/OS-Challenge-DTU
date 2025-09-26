@@ -1,44 +1,72 @@
 
+// Own includes
 #include "../include/handleClient.h"
 #include "../messages.h"
 #include "../include/utils.h"
 #include "../include/bruteforce.h"
+#include "../include/requestPacket.h" // struct for the request packet
+
+// Arpa/inet.h is needed for inet_ntop
 #include <arpa/inet.h>
+
+// Standard library includes
 #include <stdio.h>
 #include <string.h>
 #include <sys/types.h>
+
+// For sockaddr_in
 #include <unistd.h>
 
-typedef struct {
-	uint8_t hash[32];
-	uint64_t start_be; // big-endian wire
-	uint64_t end_be;   // big-endian wire
-	uint8_t priority;
-} RequestPacket;
+/**
+ * @brief 	Handle a client request.
+ *
+ * This function receives a request from a client,
+ * processes it to find the preimage of a given hash using brute force,
+ * and sends the result back to the client.
+ * So the result is not returned by this function, but sent to the client instead.
+ *
+ * @param 	client_fd		The file descriptor of the connected client socket
+ * @param 	client_address	The address of the connected client
+ * @return 	int				Status code indicating success or type of failure
+ * @retval 	0 				on success
+ * @retval 	-1 				on failure to read the request or if the request is incomplete
+ * @retval 	-2 				on failure to send the response or if the response is incomplete
+ */
+int handle_client(int client_fd, struct sockaddr_in client_address)
+{
+	// Store client ip in string of length INET_ADDRSTRLEN
+	// 		-> INET_ADDRSTRLEN is defined in <netinet/in.h> and is 16 bytes
+	// 		-> Enough to hold an IPv4 address in dotted-decimal notation plus null terminator
+	char client_ip[INET_ADDRSTRLEN];
 
-/*
-This function handles a single client request.
-
-Input:
-    - client_fd: file descriptor for the connected client socket
-        - A file descriptor is a small, non-negative integer that uniquely identifies a file, socket, or other I/O resource in an operating system
-        - When you call a function like socket() to create a new socket, the function returns an int value, which is the file descriptor.
-	- client_address: the ip address of the connecting client
-		- will be usefull later when mutiple requests are being made in parrell.
-*/
-
-int handle_client(int client_fd, struct sockaddr_in client_address) {
-	char client_ip[INET_ADDRSTRLEN]; //use defined struct to match ip4 props
+	// Convert the client's IP address from binary to text form
+	// 		-> inet_ntop converts the address and stores it in client_ip
+	// 		-> AF_INET specifies that the address is IPv4
+	// 		-> &client_address.sin_addr is a pointer to the binary IP address
+	// 		-> sizeof(client_ip) is the size of the buffer to hold the text
 	inet_ntop(AF_INET, &client_address.sin_addr, client_ip, sizeof(client_ip));
+
+	// Debug
 	printf("Client connected: %s:%d\n", client_ip, ntohs(client_address.sin_port));
 
-	uint8_t request_buf[PACKET_REQUEST_SIZE]; //use defined struct to match request size (49 bytes)
-	ssize_t got = recv_n(client_fd, request_buf, PACKET_REQUEST_SIZE); //dump the contents of the request into the buffer for later.
+	// Read the request packet from the client
 
-	//Check to see if the request is the correct size or if the network was unable to read the full request
-	if (got != PACKET_REQUEST_SIZE) {
-		if (got < 0) perror("read_n(request)");
-		else fprintf(stderr, "incomplete request: got %zd bytes\n", got);
+	// Buffer to hold the request packet (length defined in messages.h)
+	uint8_t request_buf[PACKET_REQUEST_SIZE];
+	// recv_n is a utility function that reads exactly n bytes from a file descriptor
+	ssize_t got = recv_n(client_fd, request_buf, PACKET_REQUEST_SIZE);
+
+	// Incorrect number of bytes read
+	if (got != PACKET_REQUEST_SIZE)
+	{
+		// If got < 0, an error occurred during reading
+		if (got < 0)
+			perror("read_n(request)");
+		// If got >= 0, the request was incomplete
+		else
+			fprintf(stderr, "incomplete request: got %zd bytes\n", got);
+
+		// Close the client socket and return an error code
 		close(client_fd);
 		printf("Failed to get Client Request, disconnecting client: %s:%d\n", client_ip, ntohs(client_address.sin_port));
 		return -1;
@@ -46,57 +74,89 @@ int handle_client(int client_fd, struct sockaddr_in client_address) {
 
 	// Debug: print received hash
 	printf("##### HANDLE REQUEST #####\n");
-    printf("Received request for hash: ");
-    for (int i = 0; i < PACKET_HASH_SIZE; i++)
-    {
-        printf("%02x", request_buf[i]);
-    }
-    printf("\n");
-    // end debug
+	printf("Received request for hash: ");
+	for (int i = 0; i < PACKET_HASH_SIZE; i++)
+	{
+		printf("%02x", request_buf[i]);
+	}
+	printf("\n");
+	// end debug
 
+	// At this point the request_buf is holding all 49 bytes of the request from the client.
+	// 		--> we split up the request into its components using a struct
+	// 		--> this makes it easier to work with the data
 
-    // At this point the request_buf is holding all 49 bytes of the request from the client. 
-    // Going to populate the buffer into the struc for easier usage.
+	// Parse the request packet into a RequestPacket struct (defined in include/requestPacket.h)
 	RequestPacket req;
-	memcpy(req.hash, request_buf + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE); // the first 32 bytes are the hash
-	memcpy(&req.start_be, request_buf+ PACKET_REQUEST_START_OFFSET, PACKET_START_SIZE); // the next 8 bytes are the start
-	memcpy(&req.end_be, request_buf + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE); // the next 8 bytes are the end
-    memcpy(&req.priority,request_buf + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE);  // the last byte is the priority
 
-	// Converts the start and end fields from network byte order (big-endian) 
-	// to the host's native byte order. On big-endian systems this does nothing, 
-	// but on little-endian systems the bytes will be swapped.
+	// Copy the fields from the request buffer into the struct
+	memcpy(req.hash_be, request_buf + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);	   // the first 32 bytes are the hash
+	memcpy(&req.start_be, request_buf + PACKET_REQUEST_START_OFFSET, PACKET_START_SIZE);   // the next 8 bytes are the start
+	memcpy(&req.end_be, request_buf + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE);		   // the next 8 bytes are the end
+	memcpy(&req.priority, request_buf + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE); // the last byte is the priority
+
+	// Converts the start, end fields
+	//		from network byte order (big-endian)
+	// 		to the HOST's native byte order (which may be little-endian)
 	uint64_t start = be64toh(req.start_be);
-	uint64_t end   = be64toh(req.end_be);
+	uint64_t end = be64toh(req.end_be);
 
+	//! Note that req.hash is of type uint8_t[32]
+	// 	-> it is just an array of bytes, so no endianness conversion is needed
+	// 	-> the hash is always treated as a byte array
 
-	// Debug (print the start,end, priority values)
+	// Debug (print the start, end, priority values)
 	printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
-		(unsigned long long)start,
-		(unsigned long long)end,
-		(unsigned) req.priority
-    );
+		   (unsigned long long)start,
+		   (unsigned long long)end,
+		   (unsigned)req.priority);
 
+	// Unsigned 64-bit integer to hold the answer
+	// 		(found preimage that was used to generate the SHA-256 hash)
 	uint64_t answer = 0;
-	int found = bruteforce_hash(start, end, req.hash, &answer);
-	(void)found; // if not found, answer stays 0
-	uint64_t answer_be = htobe64(answer); // convert the answer to big endian for writing the response
 
+	// Call the bruteforce function to find the preimage
+	// 		-> this function is defined in bruteforce.c
+	// 		-> it returns 1 if found, 0 if not found
+	// 		-> if found, the preimage is stored in 'answer'
+	//			in host byte order
+	// 		-> if not found, 'answer' remains 0
+	int found = bruteforce_hash(start, end, req.hash_be, &answer);
+
+	// If not found, answer stays 0.
+	// We don't really need found for anything else, so we can just ignore it.
+	(void)found;
+
+	// Send the response back to the client
+	// 		-> the response is the 8-byte preimage (or 0 if not found)
+	// 		-> it must be sent in big-endian format
+
+	// Convert the answer from host endianness
+	//	to big-endian (network-order) format
+	uint64_t answer_be = htobe64(answer);
+
+	// Send n bytes to the client
+	//		-> send_n is a utility function defined in utils.c
+	//		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
+	//		-> it returns the number of bytes sent, or -1 on error
 	ssize_t sent = send_n(client_fd, &answer_be, PACKET_RESPONSE_SIZE);
-	if (sent != PACKET_RESPONSE_SIZE) { // check to see if the response wrote 8 bytes
-		perror("sent_n(response)");
-		if (sent < 0) perror("sent_n(request)");
-		else fprintf(stderr, "incomplete answer: sent %zd bytes\n", sent);
+
+	// Number of bytes sent is not correct
+	if (sent != PACKET_RESPONSE_SIZE)
+	{
+		// If sent < 0, an error occurred during sending
+		if (sent < 0)
+			perror("sent_n(response)");
+		// If sent >= 0, the response was incomplete
+		else
+			fprintf(stderr, "incomplete answer: sent %zd bytes\n instead of %d\n", sent, PACKET_RESPONSE_SIZE);
+
+		// Close the client socket and return an error code
 		close(client_fd);
 		printf("Failed to send Client answer, disconnecting client: %s:%d\n", client_ip, ntohs(client_address.sin_port));
 		return -2;
 	}
 
 	close(client_fd);
-
-	// Debug (see what client is connected)
-	// printf("Client disconnected: %s:%d\n", client_ip, ntohs(client_address.sin_port));
-
-
-	return 0; //succes 
+	return 0; // success
 }
