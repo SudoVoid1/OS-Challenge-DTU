@@ -199,18 +199,4 @@ int main(int argc, char *argv[])
 
 }
 
-static volatile sig_atomic_t should_exit = 0;
-
-/**
- * @brief Handle SIGINT (CTRL-C) and SIGTERM (kill) signals
- *
- * This function sets the should_exit flag to 1 when a SIGINT or SIGTERM signal is received.
- *
- * @param signum The signal number (not used)
- */
-static void handle_exit(int signum)
-{
-    (void)signum;    // voids the original signal, preventing it from killing the server immediately
-    should_exit = 1; // instead changes the flag and allows the server to clean up
-}
 
