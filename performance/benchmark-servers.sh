@@ -1,11 +1,15 @@
 #!/bin/bash
 
-source ./server-config.sh
-MONITOR_DURATION=10  # seconds to monitor
+# Define server commands with arguments
+ddeclare -A servers
+servers["reference"]="bash ../common/run-reference-server"
+servers["current"]="../server 5003"
+servers["experiment"]="../experiment/exp-thread/server"
 
-# Check if experiment name is passed
+
+# Check for server name argument
 if [ -z "$1" ]; then
-    echo "Usage: $0 <server_name>"
+    echo "Usage: bash benchmark_server.sh <server_name>"
     echo "Available servers: ${!servers[@]}"
     exit 1
 fi
@@ -15,21 +19,26 @@ CMD="${servers[$name]}"
 
 if [ -z "$CMD" ]; then
     echo "Error: Unknown server '$name'"
+    echo "Available servers: ${!servers[@]}"
     exit 1
 fi
 
 LOG="metrics_${name}.csv"
 SUMMARY="summary_${name}.txt"
 
-echo "Running $name server: $CMD"
+echo "Running '$name' server: $CMD"
 echo "Time,PID,CPU (%),Memory (KB),Threads" > "$LOG"
+
+# Trap Ctrl+C to clean up
+trap 'echo "Interrupted. Cleaning up..."; kill $PARENT_PID 2>/dev/null; pkill -P $PARENT_PID 2>/dev/null; exit' INT
 
 # Start server
 eval "$CMD" &
 PARENT_PID=$!
 echo "Monitoring PID: $PARENT_PID"
 
-for ((i=0; i<$MONITOR_DURATION; i++)); do
+# Monitor until server exits or is killed
+while kill -0 $PARENT_PID 2>/dev/null; do
     PIDS=$(pgrep -P $PARENT_PID)
     PIDS="$PARENT_PID $PIDS"
 
