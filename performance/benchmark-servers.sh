@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Define server commands with arguments
-ddeclare -A servers
+declare -A servers
 servers["reference"]="bash ../common/run-reference-server"
 servers["current"]="../server 5003"
 servers["experiment"]="../experiment/exp-thread/server"
