@@ -2,9 +2,9 @@
 
 # Define server commands with arguments
 declare -A servers
-servers["reference"]="bash ../common/run-reference-server"
+servers["reference"]="bash ../common/run-reference-server.sh"
 servers["current"]="../server 5003"
-servers["experiment"]="../experiment/exp-thread/server"
+servers["experiment"]="../experiment/exp-thread/server 5003"
 
 
 # Check for server name argument
