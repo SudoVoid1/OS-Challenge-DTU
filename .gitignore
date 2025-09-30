@@ -4,3 +4,5 @@
 
 .vagrant
 *.o
+./server
+../performance/*.csv
