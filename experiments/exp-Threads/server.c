@@ -110,9 +110,9 @@ int main(int argc, char *argv[])
     printf("Server listening on port %d\n", port);
 
 
-	long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
+	long num_cores = sysconf(_SC_NPROCESSORS_ONLN) - 1;
 	if (num_cores <= 0) {
-		num_cores = 4; // fallback default
+		num_cores = 1; // fallback default
 	}
 	printf("Spawning %ld worker threads\n", num_cores);
 
