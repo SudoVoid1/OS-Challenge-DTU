@@ -4,7 +4,7 @@
 declare -A servers=(
     ["reference"]="(cd ../common && bash run-reference-server.sh)"
     ["current"]="../server 5003"
-    ["experiment"]="../experiments/exp-thread/server 5003"
+    ["experiment"]="../experiments/exp-Threads/server 5003"
 )
 
 # Check for server name argument
