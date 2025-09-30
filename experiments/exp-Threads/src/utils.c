@@ -1,6 +1,6 @@
 #include "../include/utils.h"
 #include <errno.h>
-#include <pthread/sched.h>
+#include <sched.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/socket.h>
