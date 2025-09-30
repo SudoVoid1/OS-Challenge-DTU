@@ -2,7 +2,7 @@
 
 # Define server commands with arguments
 declare -A servers=(
-    ["reference"]="bash ../common/run-reference-server.sh"
+    ["reference"]="(cd ../common && bash run-reference-server.sh)"
     ["current"]="../server 5003"
     ["experiment"]="../experiment/exp-thread/server 5003"
 )
