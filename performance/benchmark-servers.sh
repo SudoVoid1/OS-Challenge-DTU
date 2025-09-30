@@ -1,11 +1,11 @@
 #!/bin/bash
 
 # Define server commands with arguments
-declare -A servers
-servers["reference"]="bash ../common/run-reference-server.sh"
-servers["current"]="../server 5003"
-servers["experiment"]="../experiment/exp-thread/server 5003"
-
+declare -A servers=(
+    ["reference"]="bash ../common/run-reference-server.sh"
+    ["current"]="../server 5003"
+    ["experiment"]="../experiment/exp-thread/server 5003"
+)
 
 # Check for server name argument
 if [ -z "$1" ]; then
@@ -43,8 +43,9 @@ while kill -0 $PARENT_PID 2>/dev/null; do
     PIDS="$PARENT_PID $PIDS"
 
     for PID in $PIDS; do
-        STATS=$(ps -p $PID -o %cpu=,rss=,nlwp= --no-headers)
-        echo "$(date +%s),$PID,$STATS" >> "$LOG"
+        read cpu mem threads <<< "$(ps -p $PID -o %cpu=,rss=,nlwp= --no-headers)"
+        timestamp=$(date +%s)
+        echo "$timestamp,$PID,$cpu,$mem,$threads" >> "$LOG"
     done
 
     sleep 1
