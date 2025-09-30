@@ -109,7 +109,9 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 
     // Enqueue the request into the priority heap
     insertPriority(qr);
-	printf("Inserted request with priority %d\n", req.priority);
+	//Debug to see if heap insert is working
+	//printf("Inserted request with priority %d\n", req.priority);
+
     // Signal worker threads that new work is available
     pthread_cond_signal(&heap_not_empty);
 

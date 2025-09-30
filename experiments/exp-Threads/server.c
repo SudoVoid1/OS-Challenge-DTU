@@ -135,7 +135,6 @@ int main(int argc, char *argv[])
         //      -> this uses the specifications that we defined in socketSetup.c
         //      -> i.e. IPv4, TCP, all interfaces, specified port
         int client_fd = accept(server_socket_fd, (struct sockaddr *)&client_address, &client_len);
-		printf("Accepted client\n");
         // 1. server_socket_fd:                     the listening socket file descriptor (returned by create_listening_socket in socketSetup.c)
         // 2. (struct sockaddr *)&client_address:   pointer to a sockaddr_in struct that will be filled with the client's address information
         // 3. &client_len:                          pointer to a socklen_t variable that initially contains the size of the client_address struct, and will be updated

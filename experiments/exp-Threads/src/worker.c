@@ -7,9 +7,9 @@ void* worker_loop(void* arg) {
     while (1) {
         pthread_mutex_lock(&heap_mutex);
         while (heap_size == 0) {
-            printf("Worker sleeping\n");
+            //printf("Worker sleeping\n");
             pthread_cond_wait(&heap_not_empty, &heap_mutex);
-            printf("Worker woke up\n");
+            //printf("Worker woke up\n");
         }
 
         QueuedRequest* qr = extractMaxPriority();
