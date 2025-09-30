@@ -1,5 +1,6 @@
 #pragma once
 #include "./requestPacket.h"
+#include <pthread.h>
 
 #define MAX_HEAP_SIZE 1024
 
@@ -9,7 +10,10 @@ typedef struct {
 } QueuedRequest;
 
 extern QueuedRequest* request_heap[MAX_HEAP_SIZE];
-extern int queue_size;
+extern int heap_size;
+
+extern pthread_cond_t heap_not_empty;
+extern pthread_mutex_t heap_mutex;
 
 void insertPriority(QueuedRequest* new_req);
 QueuedRequest* extractMaxPriority();

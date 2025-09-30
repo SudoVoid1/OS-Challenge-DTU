@@ -7,7 +7,7 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-
+#include <pthread.h>
 // POSIX standard functions
 #include <unistd.h>
 #include <arpa/inet.h>
@@ -16,6 +16,8 @@
 // Headers created by us
 #include "../../include/handleClient.h"
 #include "../../include/socketSetup.h"
+#include "../../include/priorityQueue.h"
+#include "../../include/handleRequest.h" 
 
 // provided by Xefa
 #include "../../messages.h"
@@ -85,8 +87,6 @@ static void handle_sigchld(int signum) {
 	 // convert port from long to uint16_t
 	 return (uint16_t)value;
  }
- 
-
 /**
  * @brief   Main function of the server program.
  *
@@ -167,29 +167,17 @@ int main(int argc, char *argv[])
             continue;
         }
 
-		pid_t pid = fork();
-		if (pid < 0) {
-			perror("fork");
-			close(client_fd);
-			continue;
-		}
+		// Handle the client
+        if (handle_client(client_fd, client_address) < 0)
+        {
+            // Close the client socket if handling failed
+            close(client_fd);
+            perror("client");
+            exit(EXIT_FAILURE);
+        }
 
-		// When a fork is successful, we can successfully branch from the parent by checking if the pid is 0
-	    if (pid == 0) { 
-			close(server_socket_fd);
-			if(handle_client(client_fd, client_address) < 0){  //handle the client request 
-				perror("client");
-		//		// exiting inside the child logic will kill only the child itself.
-		//		// in this case it means we have failed to recieve/send to the client
-				_exit(EXIT_FAILURE);
-			}  
-			_exit(EXIT_SUCCESS); //exiting inside the child logic will kill only the child itself.
-		}
-		//at this point, we are back to the parent process (ie the server has handled the client request) 
-		// so we can close the client socket (so we can resuse that fd).
-
-
-		close(client_fd); 
+        // Debug but should be closed by the handler 
+        //close(client_fd);
 	}
 
 	//Should_EXIT is true, so a signal to kill the server was made, so clean up.
