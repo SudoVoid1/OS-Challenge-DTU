@@ -34,8 +34,10 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
         if (memcmp(attempt_hash, target_hash, PACKET_HASH_SIZE) == 0)
         {
             // memcmp returns 0 if the memory blocks are equal
+            //Debug start
             printf("Found preimage: %" PRIu64 "\n", i);
-
+            // Debug found
+            
             // Return the value IN HOST ORDER via out_value
             *out_value = i;
 

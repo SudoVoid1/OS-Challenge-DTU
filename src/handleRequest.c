@@ -50,7 +50,7 @@ int process_request(QueuedRequest* qr) {
 	//	to big-endian (network-order) format
 	uint64_t answer_be = htobe64(answer);
 
-	printf("Value: %" PRIu64 "\n", answer_be);
+	printf("Answer Found (BE): %" PRIu64 "\n", answer_be);
 
 	// Send n bytes to the client
 	//		-> send_n is a utility function defined in utils.c
