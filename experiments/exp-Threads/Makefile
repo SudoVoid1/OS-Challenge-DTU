@@ -37,8 +37,8 @@ LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
 LDFLAGS += -lssl -lcrypto
 
 
-TARGET  = server-thread
-OBJ     = ../../src/bruteforce.o ../../src/socketSetup.o ../../src/handleClient.o ../../src/utils.o server.o
+TARGET  = server-threads
+OBJ     = src/bruteforce.o src/socketSetup.o src/handleClient.o src/handleRequest.o src/priorityQueue.o src/utils.o src/worker.c server.o
 
 # Linking step: combine object files into the final executable
 # -> this step happens after all individual source files are compiled into object files
