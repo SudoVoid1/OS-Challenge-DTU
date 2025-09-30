@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <errno.h>
+#include <inttypes.h>
 
 int process_request(QueuedRequest* qr) {
     // Converts the start, end fields
@@ -20,10 +21,10 @@ int process_request(QueuedRequest* qr) {
 	// 	-> the hash is always treated as a byte array
 
 	// Debug (print the start, end, priority values)
-	printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
-		   (unsigned long long)start,
-		   (unsigned long long)end,
-		   (unsigned)qr->req.priority);
+	// printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
+	// 	   (unsigned long long)start,
+	// 	   (unsigned long long)end,
+	// 	   (unsigned)qr->req.priority);
 
 	// Unsigned 64-bit integer to hold the answer
 	// 		(found preimage that was used to generate the SHA-256 hash)
@@ -48,6 +49,8 @@ int process_request(QueuedRequest* qr) {
 	// Convert the answer from host endianness
 	//	to big-endian (network-order) format
 	uint64_t answer_be = htobe64(answer);
+
+	printf("Value: %" PRIu64 "\n", answer_be);
 
 	// Send n bytes to the client
 	//		-> send_n is a utility function defined in utils.c

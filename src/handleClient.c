@@ -48,7 +48,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	inet_ntop(AF_INET, &client_address.sin_addr, client_ip, sizeof(client_ip));
 
 	// Debug
-	printf("Client connected: %s:%d\n", client_ip, ntohs(client_address.sin_port));
+	//printf("Client connected: %s:%d\n", client_ip, ntohs(client_address.sin_port));
 
 	// Read the request packet from the client
 
