@@ -1,6 +1,12 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 import glob
+import argparse
+
+# Parse command-line arguments
+parser = argparse.ArgumentParser(description="Visualize benchmark metrics.")
+parser.add_argument("--save", action="store_true", help="Save plots as PNG instead of displaying them")
+args = parser.parse_args()
 
 files = glob.glob("metrics_*.csv")
 metrics = ["CPU (%)", "Memory (KB)", "Threads"]
@@ -29,4 +35,8 @@ for i, metric in enumerate(metrics):
 
 axes[-1].set_xlabel("Seconds Since Start")
 plt.tight_layout()
-plt.show()
+if args.save:
+    plt.savefig("benchmark_metrics.png")
+else:
+    plt.show()
+
