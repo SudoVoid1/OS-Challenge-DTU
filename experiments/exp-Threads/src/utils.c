@@ -1,5 +1,6 @@
 #include "../include/utils.h"
 #include <errno.h>
+#include <pthread/sched.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/socket.h>
@@ -101,7 +102,7 @@ ssize_t send_n(int fd, const void *buf, size_t n)
 	{
 		// Send up to n-total bytes to the file descriptor
 		// from the buffer starting at p+total
-		ssize_t bytes_sent = send(fd, p + total, n - total, 0);
+		ssize_t bytes_sent = send(fd, p + total, n - total, MSG_DONTWAIT);
 
 		// An error occurred during sending
 		if (bytes_sent < 0)
@@ -109,6 +110,11 @@ ssize_t send_n(int fd, const void *buf, size_t n)
 			// If the error was due to an interrupt, try again
 			if (errno == EINTR)
 				continue;
+			if (errno == EAGAIN || errno == EWOULDBLOCK)
+			{
+				sched_yield(); // Let other threads run, before trying again.
+				continue;
+			}
 			return -1;
 		}
 
