@@ -14,10 +14,12 @@
 #include <netinet/in.h>
 
 // Headers created by us
-#include "../../include/handleClient.h"
-#include "../../include/socketSetup.h"
-#include "../../include/priorityQueue.h"
-#include "../../include/handleRequest.h" 
+#include "include/handleClient.h"
+#include "include/socketSetup.h"
+
+
+// Worker functions for the threads
+#include "src/worker.c" 
 
 // provided by Xefa
 #include "../../messages.h"
@@ -35,21 +37,6 @@ static void handle_exit(int signum)
 {
     (void)signum;    // voids the original signal, preventing it from killing the server immediately
     should_exit = 1; // instead changes the flag and allows the server to clean up
-}
-
-static void handle_sigchld(int signum) {
-	(void)signum; //voids the original signal and forces the child to clean up
-	int saved_errno = errno;
-	while (waitpid(-1, NULL, WNOHANG) > 0) {
-	/*
-	The while (waitpid(-1, NULL, WNOHANG) > 0); 
-	construct is used to non-blockingly reap all terminated child processes (zombie processes)
-	that are currently available for collection. The waitpid(-1, NULL, WNOHANG) function call, 
-	when used in a loop, will return the process ID (PID) of each child that has terminated 
-	and whose status has not yet been collected, as long as there are such children.
-	*/
-	}
-	errno = saved_errno;
 }
 
 /**
@@ -114,22 +101,6 @@ int main(int argc, char *argv[])
 	sa.sa_handler = handle_exit;
 	sigaction(SIGINT, &sa, NULL);
 	sigaction(SIGTERM, &sa, NULL);
-	
-	// Sets a handler for the child processes
-	struct sigaction sachld; 
-	memset(&sachld, 0, sizeof(sachld));
-	sachld.sa_handler = handle_sigchld; 
-	sachld.sa_flags = SA_RESTART | SA_NOCLDSTOP;
-	
-	/*
-	SA_RESTART ensures that certain system calls, such as read or write, are restarted after being interrupted by a signal, preventing them from returning with the error EINTR. 
-	(SUPER IMPORTANT as it guarantees that reads and writes are redone when interupted)
-
-	The SA_NOCLDSTOP flag specifies that the SIGCHLD signal should not be delivered when a child process stops 
-	(SIGSTOP, SIGTSTP, SIGTTIN, or SIGTTOU). Only being delivered when a child process terminates. 
-	(SUPER IMPORTANT as it guarantees a child can't be killed/stopped while doing the brute force)
-	*/
-	sigaction(SIGCHLD, &sachld, NULL);
 
     // Calls to create_listening_socket to create the socket and bind it to the port given in argc.
 	int server_socket_fd = create_listening_socket(port);
@@ -139,6 +110,22 @@ int main(int argc, char *argv[])
 	}
 
     printf("Server listening on port %d\n", port);
+
+
+	long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
+	if (num_cores <= 0) {
+		num_cores = 4; // fallback default
+	}
+	printf("Spawning %ld worker threads\n", num_cores);
+
+	for (long i = 0; i < num_cores; i++) {
+		pthread_t tid;
+		if (pthread_create(&tid, NULL, worker_loop, NULL) != 0) {
+			perror("pthread_create");
+			exit(EXIT_FAILURE);
+		}
+		pthread_detach(tid); // auto-cleanup
+	}
 
     // Main server loop
     while (!should_exit)
@@ -176,8 +163,6 @@ int main(int argc, char *argv[])
             exit(EXIT_FAILURE);
         }
 
-        // Debug but should be closed by the handler 
-        //close(client_fd);
 	}
 
 	//Should_EXIT is true, so a signal to kill the server was made, so clean up.
