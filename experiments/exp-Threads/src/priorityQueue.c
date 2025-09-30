@@ -91,17 +91,12 @@ void insertPriority(QueuedRequest* new_req) {
  *
  * @return Pointer to the extracted QueuedRequest, or NULL if heap is empty
  */
-QueuedRequest* extractMaxPriority() {
-    pthread_mutex_lock(&heap_mutex);
-
+ QueuedRequest* extractMaxPriority() {
     if (heap_size == 0) {
-        pthread_mutex_unlock(&heap_mutex);
         return NULL;
     }
     QueuedRequest* top = request_heap[0];
     request_heap[0] = request_heap[--heap_size];
     heapifyDown(0);
-
-    pthread_mutex_unlock(&heap_mutex);
     return top;
 }

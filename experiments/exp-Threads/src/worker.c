@@ -2,19 +2,24 @@
 #include "../include/handleRequest.h" 
 #include <pthread.h>
 #include <stdio.h>
-
 void* worker_loop(void* arg) {
+    printf("Worker thread started\n");
     while (1) {
-        printf("Worker thread awake\n");
         pthread_mutex_lock(&heap_mutex);
         while (heap_size == 0) {
+            printf("Worker sleeping\n");
             pthread_cond_wait(&heap_not_empty, &heap_mutex);
+            printf("Worker woke up\n");
         }
+
         QueuedRequest* qr = extractMaxPriority();
         pthread_mutex_unlock(&heap_mutex);
 
         if (qr) {
+            printf("Worker processing request with priority %d\n", qr->req.priority);
             process_request(qr);
+        } else {
+            printf("Worker got NULL request\n");
         }
     }
     return NULL;
