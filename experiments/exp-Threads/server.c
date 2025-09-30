@@ -16,10 +16,8 @@
 // Headers created by us
 #include "include/handleClient.h"
 #include "include/socketSetup.h"
+#include "include/worker.h"
 
-
-// Worker functions for the threads
-#include "src/worker.c" 
 
 // provided by Xefa
 #include "../../messages.h"
