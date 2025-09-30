@@ -34,10 +34,10 @@ CFLAGS  += -Iinclude
 # -> the standard error stream is sent to /dev/null (discarded) with '2>/dev/null'
 CFLAGS  += $(shell pkg-config --cflags openssl 2>/dev/null)
 LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
-LDFLAGS += -lssl -lcrypto
+LDFLAGS += -lssl -lcrypto -lpthread
 
 
-TARGET  = server-threads
+TARGET  = server-thread
 OBJ     = src/bruteforce.o src/socketSetup.o src/handleClient.o src/handleRequest.o src/priorityQueue.o src/utils.o src/worker.o server.o
 
 # Linking step: combine object files into the final executable
