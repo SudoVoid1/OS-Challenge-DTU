@@ -17,7 +17,11 @@ void* worker_loop(void* arg) {
 
         if (qr) {
             printf("Worker processing request with priority %d\n", qr->req.priority);
+            struct timespec start, end;
+            clock_gettime(CLOCK_MONOTONIC, &start);
             process_request(qr);
+            clock_gettime(CLOCK_MONOTONIC, &end);
+            printf("Time taken: %ld ns\n", (end.tv_sec - start.tv_sec) * 1000000000 + (end.tv_nsec - start.tv_nsec));
         } else {
             printf("Worker got NULL request\n");
         }
