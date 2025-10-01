@@ -22,7 +22,7 @@ for i, metric in enumerate(metrics):
         df = pd.read_csv(file)
         df["Time"] = df["Time"] - df["Time"].min()
 
-        agg_method = "sum" if metric == "CPU (%)" else "mean"
+        agg_method = "sum"
         df_grouped = df.groupby("Time").agg({metric: agg_method}).reset_index()
 
         ax.plot(df_grouped["Time"], df_grouped[metric], label=name)
