@@ -94,8 +94,8 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	memcpy(&req.start_be, request_buf + PACKET_REQUEST_START_OFFSET, PACKET_START_SIZE);   // the next 8 bytes are the start
 	memcpy(&req.end_be, request_buf + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE);		   // the next 8 bytes are the end
 	memcpy(&req.priority, request_buf + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE); // the last byte is the priority
-	struct timespec start, end;
-    clock_gettime(CLOCK_MONOTONIC, &start);
+	struct timespec startTime, endTime;
+    clock_gettime(CLOCK_MONOTONIC, &startTime);
             
 	// Converts the start, end fields
 	//		from network byte order (big-endian)
@@ -160,7 +160,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	}
 
 	close(client_fd);
-	clock_gettime(CLOCK_MONOTONIC, &end);
-    printf("Time taken: %ld ns\n", (end.tv_sec - start.tv_sec) * 1000000000 + (end.tv_nsec - start.tv_nsec));
+	clock_gettime(CLOCK_MONOTONIC, &endTime);
+    printf("Time taken: %ld ns\n", (endTime.tv_sec - startTime.tv_sec) * 1000000000 + (endTime.tv_nsec - startTime.tv_nsec));
 	return 0; // success
 }
