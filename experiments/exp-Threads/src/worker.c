@@ -24,7 +24,15 @@ void* worker_loop(void* arg) {
             printf("Worker processing request with priority %d\n", qr->req.priority);
             struct timespec start, end;
             clock_gettime(CLOCK_MONOTONIC, &start);
+            pthread_mutex_lock(&completed_mutex);
             process_request(qr);
+            if (completed_count < MAX_COMPLETED) {
+                completed_requests[completed_count++] = qr;
+                printf("Pushed completed request for client_fd %d\n", qr->client_fd);
+            } else {
+                printf("To Many Completed Requests\n");
+            }
+            pthread_mutex_unlock(&completed_mutex); 
             clock_gettime(CLOCK_MONOTONIC, &end);
             printf("Time taken: %ld ns\n", (end.tv_sec - start.tv_sec) * 1000000000 + (end.tv_nsec - start.tv_nsec));
         } else {
