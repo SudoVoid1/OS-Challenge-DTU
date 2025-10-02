@@ -160,6 +160,7 @@ int main(int argc, char *argv[])
             perror("client");
             exit(EXIT_FAILURE);
         }
+
 		pthread_mutex_lock(&completed_mutex);
         for (int i = 0; i < completed_count; i++) {
             QueuedRequest* qr = completed_requests[i];
@@ -175,13 +176,35 @@ int main(int argc, char *argv[])
                     completed_requests[j - 1] = completed_requests[j];
                 }
                 completed_count--;
-                i--; // adjust index after removal
+                i--; 
             }
         }
         pthread_mutex_unlock(&completed_mutex);
 
 	}
-
+	while (atomic_load(&active_requests) > 0) {
+		usleep(1000); // wait 1ms
+	}
+	pthread_mutex_lock(&completed_mutex);
+        for (int i = 0; i < completed_count; i++) {
+            QueuedRequest* qr = completed_requests[i];
+            if (qr->ready) {
+                ssize_t sent = send_n(qr->client_fd, &qr->answer_BE, PACKET_RESPONSE_SIZE);
+                if (sent != PACKET_RESPONSE_SIZE) {
+                    perror("send_n");
+                }
+                close(qr->client_fd);
+                free(qr);
+                // Shift remaining entries
+                for (int j = i + 1; j < completed_count; j++) {
+                    completed_requests[j - 1] = completed_requests[j];
+                }
+                completed_count--;
+                i--; 
+            }
+        }
+        pthread_mutex_unlock(&completed_mutex);
+	printf("All requests processed. Shutting down.\n");
 	//Should_EXIT is true, so a signal to kill the server was made, so clean up.
 	close(server_socket_fd);
 	printf("Server shutting down.\n");
