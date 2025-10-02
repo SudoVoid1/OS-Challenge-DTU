@@ -2,6 +2,11 @@
 #include "../include/handleRequest.h" 
 #include <pthread.h>
 #include <stdio.h>
+#include "../include/worker.h"
+pthread_mutex_t completed_mutex = PTHREAD_MUTEX_INITIALIZER;
+QueuedRequest* completed_requests[MAX_COMPLETED];
+int completed_count = 0;
+
 void* worker_loop(void* arg) {
     printf("Worker thread started\n");
     while (1) {

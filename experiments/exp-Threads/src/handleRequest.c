@@ -8,6 +8,7 @@
 #include <unistd.h>
 #include <errno.h>
 #include <inttypes.h>
+#include "../include/worker.h"
 
 int process_request(QueuedRequest* qr) {
     // Converts the start, end fields
@@ -52,28 +53,38 @@ int process_request(QueuedRequest* qr) {
 
 	printf("Answer Found (BE): %" PRIu64 "\n", answer_be);
 
-	// Send n bytes to the client
-	//		-> send_n is a utility function defined in utils.c
-	//		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
-	//		-> it returns the number of bytes sent, or -1 on error
-	ssize_t sent = send_n(qr->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+	// // Send n bytes to the client
+	// //		-> send_n is a utility function defined in utils.c
+	// //		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
+	// //		-> it returns the number of bytes sent, or -1 on error
+	// ssize_t sent = send_n(qr->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
 
-	// Number of bytes sent is not correct
-	if (sent != PACKET_RESPONSE_SIZE)
-	{
-		// If sent < 0, an error occurred during sending
-		if (sent < 0)
-			perror("sent_n(response)");
-		// If sent >= 0, the response was incomplete
-		else
-			fprintf(stderr, "incomplete answer: sent %zd bytes\n instead of %d\n", sent, PACKET_RESPONSE_SIZE);
+	// // Number of bytes sent is not correct
+	// if (sent != PACKET_RESPONSE_SIZE)
+	// {
+	// 	// If sent < 0, an error occurred during sending
+	// 	if (sent < 0)
+	// 		perror("sent_n(response)");
+	// 	// If sent >= 0, the response was incomplete
+	// 	else
+	// 		fprintf(stderr, "incomplete answer: sent %zd bytes\n instead of %d\n", sent, PACKET_RESPONSE_SIZE);
 
-		// Close the client socket and return an error code
-		close(qr->client_fd);
-		printf("Failed to send Client answer, disconnecting client\n");
-		return -2;
+	// 	// Close the client socket and return an error code
+	// 	close(qr->client_fd);
+	// 	printf("Failed to send Client answer, disconnecting client\n");
+	// 	return -2;
+	// }
+    // close(qr->client_fd);
+    // free(qr);
+	qr->answer_BE = htobe64(answer);
+	qr->ready = 1;
+
+	pthread_mutex_lock(&completed_mutex);
+	if (completed_count < MAX_COMPLETED) {
+		completed_requests[completed_count++] = qr;
+	} else {
+		printf("To Many Completed Requests\n");
 	}
-    close(qr->client_fd);
-    free(qr);
+	pthread_mutex_unlock(&completed_mutex); 
     return 0;
 }

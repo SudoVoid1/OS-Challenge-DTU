@@ -7,6 +7,8 @@
 typedef struct {
     RequestPacket req;
     int client_fd;
+    int ready;
+    uint64_t answer_BE;
 } QueuedRequest;
 
 extern QueuedRequest* request_heap[MAX_HEAP_SIZE];
