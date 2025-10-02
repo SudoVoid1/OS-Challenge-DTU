@@ -47,7 +47,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	inet_ntop(AF_INET, &client_address.sin_addr, client_ip, sizeof(client_ip));
 
 	// Debug
-	printf("Client connected: %s:%d\n", client_ip, ntohs(client_address.sin_port));
+	// printf("Client connected: %s:%d\n", client_ip, ntohs(client_address.sin_port));
 
 	// Read the request packet from the client
 
@@ -73,13 +73,13 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	}
 
 	// Debug: print received hash
-	printf("##### HANDLE REQUEST #####\n");
-	printf("Received request for hash: ");
-	for (int i = 0; i < PACKET_HASH_SIZE; i++)
-	{
-		printf("%02x", request_buf[i]);
-	}
-	printf("\n");
+	// printf("##### HANDLE REQUEST #####\n");
+	// printf("Received request for hash: ");
+	// for (int i = 0; i < PACKET_HASH_SIZE; i++)
+	// {
+	// 	printf("%02x", request_buf[i]);
+	// }
+	// printf("\n");
 	// end debug
 
 	// At this point the request_buf is holding all 49 bytes of the request from the client.
@@ -106,10 +106,10 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	// 	-> the hash is always treated as a byte array
 
 	// Debug (print the start, end, priority values)
-	printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
-		   (unsigned long long)start,
-		   (unsigned long long)end,
-		   (unsigned)req.priority);
+	// printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
+	// 	   (unsigned long long)start,
+	// 	   (unsigned long long)end,
+	// 	   (unsigned)req.priority);
 
 	// Unsigned 64-bit integer to hold the answer
 	// 		(found preimage that was used to generate the SHA-256 hash)

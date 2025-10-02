@@ -115,7 +115,8 @@ int main(int argc, char *argv[])
     if (server_socket_fd < 0)
         exit(EXIT_FAILURE);
 
-    printf("Server listening on port %d\n", port);
+    // Debug
+    // printf("Server listening on port %d\n", port);
 
     // Main server loop
     while (!should_exit)
@@ -159,7 +160,9 @@ int main(int argc, char *argv[])
     //      --> a signal to kill the server was made
     //      --> clean up
     close(server_socket_fd);
-    printf("\nServer shutting down.\n");
+
+    // Debug
+    // printf("\nServer shutting down.\n");
 
     // Clean up resources and exit
     return EXIT_SUCCESS;
