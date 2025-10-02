@@ -82,6 +82,7 @@ int process_request(QueuedRequest* qr) {
 	pthread_mutex_lock(&completed_mutex);
 	if (completed_count < MAX_COMPLETED) {
 		completed_requests[completed_count++] = qr;
+		printf("Pushed completed request for client_fd %d\n", qr->client_fd);
 	} else {
 		printf("To Many Completed Requests\n");
 	}

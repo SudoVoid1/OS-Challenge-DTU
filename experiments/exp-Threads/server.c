@@ -165,6 +165,7 @@ int main(int argc, char *argv[])
         for (int i = 0; i < completed_count; i++) {
             QueuedRequest* qr = completed_requests[i];
             if (qr->ready) {
+				printf("Sending response to client_fd %d\n", qr->client_fd);
                 ssize_t sent = send_n(qr->client_fd, &qr->answer_BE, PACKET_RESPONSE_SIZE);
                 if (sent != PACKET_RESPONSE_SIZE) {
                     perror("send_n");
