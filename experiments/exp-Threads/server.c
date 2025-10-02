@@ -126,7 +126,7 @@ int main(int argc, char *argv[])
 	}
 
     // Main server loop
-    while (!should_exit)
+    while (!should_exit || completed_count > 0)
     {
         struct sockaddr_in client_address;
         socklen_t client_len = sizeof(client_address); // _t stands for "type"
