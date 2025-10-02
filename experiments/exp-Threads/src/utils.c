@@ -102,7 +102,7 @@ ssize_t send_n(int fd, const void *buf, size_t n)
 	{
 		// Send up to n-total bytes to the file descriptor
 		// from the buffer starting at p+total
-		ssize_t bytes_sent = send(fd, p + total, n - total, MSG_DONTWAIT);
+		ssize_t bytes_sent = send(fd, p + total, n - total, 0);
 
 		// An error occurred during sending
 		if (bytes_sent < 0)
@@ -112,7 +112,6 @@ ssize_t send_n(int fd, const void *buf, size_t n)
 				continue;
 			if (errno == EAGAIN || errno == EWOULDBLOCK)
 			{
-				sched_yield(); // Let other threads run, before trying again.
 				continue;
 			}
 			return -1;
