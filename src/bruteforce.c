@@ -31,10 +31,12 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
         //      -> attempt hash is a byte array, so no endianness conversion needed
         //      -> target_hash is also a byte array, so no endianness conversion needed
         //      -> we can just compare the byte arrays directly
+
+        // memcmp returns 0 if the memory blocks are equal
         if (memcmp(attempt_hash, target_hash, PACKET_HASH_SIZE) == 0)
         {
-            // memcmp returns 0 if the memory blocks are equal
-            printf("Found preimage: %" PRIu64 "\n", i);
+            // debug
+            // printf("Found preimage: %" PRIu64 "\n", i);
 
             // Return the value IN HOST ORDER via out_value
             *out_value = i;
