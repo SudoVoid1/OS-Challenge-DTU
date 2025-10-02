@@ -178,6 +178,7 @@ int main(int argc, char *argv[])
                 }
                 completed_count--;
                 i--; 
+				printf("Completed count is now: %d\n", completed_count);
             }
         }
         pthread_mutex_unlock(&completed_mutex);
@@ -186,6 +187,7 @@ int main(int argc, char *argv[])
 	//Should_EXIT is true, so a signal to kill the server was made, so clean up.
 	close(server_socket_fd);
 	printf("Server shutting down.\n");
+	printf("Exiting server, the completed count is now: %d\n", completed_count);
 	return EXIT_SUCCESS;
 
 }
