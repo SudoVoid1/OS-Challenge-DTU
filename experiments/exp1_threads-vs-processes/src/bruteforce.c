@@ -1,0 +1,51 @@
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <inttypes.h>
+#include "../messages.h"
+
+/**
+ * @brief   Brute-force search for a preimage that hashes to the target hash.
+ *
+ * @param   start               The starting value (inclusive) for the search.
+ * @param   end                 The ending value (exclusive) for the search.
+ * @param   target_hash         The target hash to match (byte array, so no endianness).
+ * @param   out_value           Pointer to store the found preimage (in host byte order).
+ * @return  int                 Status of the search.
+ * @retval  1                   Found a matching preimage, stored in out_value.
+ * @retval  0                   No matching preimage found in the given range.
+ */
+int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACKET_HASH_SIZE], uint64_t *out_value)
+{
+    // Loop from start to end (not inclusive)
+    for (uint64_t i = start; i < end; i++)
+    {
+        // The input to SHA-256 must be little-endian
+        uint64_t attempt_LE = htole64(i);
+
+        // Compute the SHA-256 hash of the current attempt
+        uint8_t attempt_hash[PACKET_HASH_SIZE];
+        SHA256((uint8_t *)&attempt_LE, sizeof(attempt_LE), attempt_hash);
+
+        // Compare the computed hash with the target hash
+        //      -> attempt hash is a byte array, so no endianness conversion needed
+        //      -> target_hash is also a byte array, so no endianness conversion needed
+        //      -> we can just compare the byte arrays directly
+
+        // memcmp returns 0 if the memory blocks are equal
+        if (memcmp(attempt_hash, target_hash, PACKET_HASH_SIZE) == 0)
+        {
+            // debug
+            // printf("Found preimage: %" PRIu64 "\n", i);
+
+            // Return the value IN HOST ORDER via out_value
+            *out_value = i;
+
+            // Return success
+            return 1;
+        }
+    }
+
+    printf("Preimage not found in the given range.\n");
+    return 0; // not found
+}
