@@ -42,7 +42,6 @@ os-challenge-bruteforcebrigade/
 ├── bruteforcebrigade.csv           # team information
 ├── Internal-README.md              # internal notes and knowledge base
 ├── Makefile                        # builds server at repo root
-├── messages.h                      # provided header from os-challenge-common
 ├── README.md                       # the file you are reading now :D
 ├── server.c                        # main entry point
 │
@@ -52,17 +51,24 @@ os-challenge-bruteforcebrigade/
 │   ├── socketSetup.c               # socket setup and management
 │   └── utils.c                     # utility functions
 │
-├── include/                        # own headers
+├── include/                        # headers
 │   ├── requestPacket.h             # request packet structures
+│   ├── messages.h                  # provided header from os-challenge-common
 │   ├── bruteforce.h                # brute-force function declarations
 │   ├── handleClient.h              # per-client connection handling function declarations
 │   ├── socketSetup.h               # socket setup function declarations
 │   └── utils.h                     # utility function declarations
 │
 ├── experiments/                    # each experiment has its own folder
-│   ├── exp1_threads-vs-processes/
+│   ├── 1-baseline/
 │   │   └── ...                     # To be completed.
-│   └── exp2_producer-vs-consumer/
+│   ├── 2-multi-process/
+│   │   └── ...                     # To be completed.
+│   ├── 3-multi-thread/
+│   │   └── ...                     # To be completed.
+│   ├── 4-priority/
+│   │   └── ...                     # To be completed.
+│   └── 5-producer-consumer/
 │       └── ...                     # To be completed.
 │
 └── images/                         # images for README.md
@@ -144,6 +150,73 @@ Add the key to your GitHub/GitLab account and then clone the repository:
 ```bash
 git clone <repository-url>
 ```
+
+## Running the code on Apple Silicon without a VM
+
+Because we make use of `openssl` version `1.1`, which is not available on Apple Silicon via Homebrew, we need to install it manually.
+We'll do this using conda.
+
+### Install Conda
+
+You can install Miniconda by following the instructions [here](https://docs.conda.io/en/latest/miniconda.html).
+
+#### Create a new Conda environment
+
+Create a new Conda environment with name (`-n`) `ossl11` and with `openssl` version `1.1` (the `-y` flag automatically confirms the installation):
+
+```bash
+conda create -n ossl11 -y openssl=1.1
+```
+
+#### Activate the environment
+
+Activate the newly created environment with:
+
+```bash
+conda activate ossl11
+```
+
+### Running a 'client' request via your local machine
+
+#### Start the server
+
+Navigate to the experiment folder you're working on:
+
+```bash
+cd experiments/x-your-experiment
+```
+
+Compile the server:
+
+```bash
+make clean
+make
+```
+
+Run on a specific port (see the `client` sript for which port to use):
+
+```bash
+./server <port>
+```
+
+#### Run the client
+
+Navigate to the `client` folder ...
+
+```bash
+cd client
+```
+
+... and run your favourite client script, e.g.:
+
+```bash
+./run-client-milestone.sh
+```
+
+**NOTE!**
+
+-   You should change the bash code to point to the correct `common` folder (I've already done this for the milestone script).
+-   You should also change the `PORT` variable in the script to match the port you started the server on.
 
 ## Compiling and Running
 
