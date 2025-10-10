@@ -13,8 +13,12 @@ SERVER_BINARY=$2
 NUM_RUNS=$3
 PORT=8080
 
-# Create results directory
-RESULTS_DIR="../../results/${EXPERIMENT_NAME}"
+# Resolve repository root based on this script location
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+# Create results directory under repo root
+RESULTS_DIR="${REPO_ROOT}/results/${EXPERIMENT_NAME}"
 mkdir -p "${RESULTS_DIR}"
 
 # Timestamp for this benchmark session
@@ -87,11 +91,11 @@ for run in $(seq 1 ${NUM_RUNS}); do
     MAX_MEM=$(grep "Maximum resident set" "${RUN_DIR}/server_stderr.txt" | awk '{print $6}')
     
     # Parse latencies from client output (requires custom parsing)
-    python3 ../tools/parse_latencies.py "${RUN_DIR}/client_output.txt" "${RUN_DIR}/latencies.csv"
+    python3 "${REPO_ROOT}/tools/parse_latencies.py" "${RUN_DIR}/client_output.txt" "${RUN_DIR}/latencies.csv"
     
     # Calculate latency percentiles
     if [ -f "${RUN_DIR}/latencies.csv" ]; then
-        LATENCY_STATS=$(python3 ../tools/calculate_percentiles.py "${RUN_DIR}/latencies.csv")
+    LATENCY_STATS=$(python3 "${REPO_ROOT}/tools/calculate_percentiles.py" "${RUN_DIR}/latencies.csv")
         AVG_LATENCY=$(echo $LATENCY_STATS | cut -d',' -f1)
         P50_LATENCY=$(echo $LATENCY_STATS | cut -d',' -f2)
         P95_LATENCY=$(echo $LATENCY_STATS | cut -d',' -f3)
@@ -115,4 +119,4 @@ echo "Results saved to: ${SESSION_DIR}"
 echo "=========================================="
 
 # Generate summary statistics
-python3 ../tools/generate_report.py "${SESSION_DIR}"
+python3 "${REPO_ROOT}/tools/generate_report.py" "${SESSION_DIR}"
