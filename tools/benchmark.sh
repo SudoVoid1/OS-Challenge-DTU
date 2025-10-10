@@ -65,7 +65,8 @@ for run in $(seq 1 ${NUM_RUNS}); do
     echo "Running client..."
     # Adjust these parameters based on run-client-milestone.sh or run-client-final.sh
     START_TIME=$(date +%s%3N)
-    ./client localhost ${PORT} 42 100 0 10000 0 0 0 > "${RUN_DIR}/client_output.txt" 2>&1
+    # <port> <seed> <total_requests> <start_id> <difficulty> <rep_prob_percent> <delay_us> <prio_lambda>
+    ./client localhost ${PORT} 42 10 0 10000 0 0 0 > "${RUN_DIR}/client_output.txt" 2>&1
     CLIENT_EXIT=$?
     END_TIME=$(date +%s%3N)
     WALL_TIME=$((END_TIME - START_TIME))
