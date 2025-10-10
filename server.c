@@ -22,6 +22,8 @@
 #include "messages.h"
 
 static volatile sig_atomic_t should_exit = 0;
+// Global log file handle for request timing (opened in main)
+FILE *g_logf = NULL;
 
 /**
  * @brief Handle SIGINT (CTRL-C) and SIGTERM (kill) signals
@@ -107,6 +109,14 @@ int main(int argc, char *argv[])
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
 
+    // Open log file before starting to accept connections
+    // This will be created in the server's working directory
+    g_logf = fopen("server.log", "w");
+    if (!g_logf)
+        perror("fopen(server.log)");
+    else
+        fprintf(g_logf, "thread,priority,start_ns,end_ns,duration_ns,answer\n");
+
     // Create the listening socket and
     // bind it to the argument (or default) port.
     int server_socket_fd = create_listening_socket(port);
@@ -160,6 +170,10 @@ int main(int argc, char *argv[])
     //      --> a signal to kill the server was made
     //      --> clean up
     close(server_socket_fd);
+
+    // Close log file if opened
+    if (g_logf)
+        fclose(g_logf);
 
     // Debug
     // printf("\nServer shutting down.\n");

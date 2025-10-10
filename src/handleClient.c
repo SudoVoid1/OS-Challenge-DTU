@@ -5,6 +5,10 @@
 #include "../include/utils.h"
 #include "../include/bruteforce.h"
 #include "../include/requestPacket.h" // struct for the request packet
+// Timing and logging utilities
+#include "timelog.h"
+// Global log file handle (opened in main)
+extern FILE *g_logf;
 
 // Arpa/inet.h is needed for inet_ntop
 #include <arpa/inet.h>
@@ -121,7 +125,13 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	// 		-> if found, the preimage is stored in 'answer'
 	//			in host byte order
 	// 		-> if not found, 'answer' remains 0
+	// Measure request handling time around the compute-heavy section
+	uint64_t t_start = now_ns();
 	int found = bruteforce_hash(start, end, req.hash_be, &answer);
+	uint64_t t_end = now_ns();
+
+	// Log: thread id, priority, start_ns, end_ns, duration, answer
+	log_request(g_logf, answer, req.priority, t_start, t_end);
 
 	// If not found, answer stays 0.
 	// We don't really need found for anything else, so we can just ignore it.
