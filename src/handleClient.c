@@ -1,7 +1,7 @@
 
 // Own includes
 #include "../include/handleClient.h"
-#include "../messages.h"
+#include "../include/messages.h"
 #include "../include/utils.h"
 #include "../include/bruteforce.h"
 #include "../include/requestPacket.h" // struct for the request packet

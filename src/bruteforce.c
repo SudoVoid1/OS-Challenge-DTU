@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <inttypes.h>
-#include "../messages.h"
+#include "../include/messages.h"
 
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.

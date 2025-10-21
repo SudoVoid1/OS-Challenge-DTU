@@ -74,6 +74,21 @@ os-challenge-bruteforcebrigade/
 └── images/                         # images for README.md
 ```
 
+## Compiling and Running the production server (main folder)
+
+To compile the production code (in the root directory), navigate to the project root directory, and run:
+
+```bash
+make clean
+make
+```
+
+This will generate an executable named `server`, which you can run with:
+
+```bash
+./server <port>
+```
+
 ## VMware installation on Apple Silicon
 
 ### Installing Rosetta
@@ -213,31 +228,42 @@ cd client
 ./run-client-milestone.sh
 ```
 
+---
+
 **NOTE!**
 
--   You should change the bash code to point to the correct `common` folder (I've already done this for the milestone script).
+-   Make sure that OpenSSL 1.1 is correctly installed via conda (see above) and that you have activated the `ossl11` environment before running the client script.
+-   Make sure your benchmark script is correctly pointing to the `common` folder.
+-   Make sure your benchmark script uses `./locate-openssl.sh` to find the OpenSSL 1.1 library path (see `run-client.sh` and `run-client-milestone.sh` for examples).
+-   Make sure the server is running before starting the client script.
 -   You should also change the `PORT` variable in the script to match the port you started the server on.
-
-## Compiling and Running
-
-To compile the code, navigate to the project root directory, and run:
-
-```bash
-make clean
-make
-```
-
-This will generate an executable named `server`, which you can run with:
-
-```bash
-./server <port>
-```
 
 ## Experiments
 
-Work in progress.
+### Running Experiments
 
-### Experiment 1: _Multiple processes vs Multiple threads_
+See the section [Running a 'client' request on your local machine](#running-a-client-request-via-your-local-machine) above.
+
+**NOTE** because we don't want the background workload of our own Macs to interfere with the experiments, I recommend running the experiments inside the `server` Vagrant VM (on which you cloned this repository) as described in [VMware installation on Apple Silicon](#vmware-installation-on-apple-silicon).
+
+### Timing and logging
+
+The server logs each request's processing time, thread ID, and other relevant information to `server.log` in the experiment's folder **if you enable logging** when running the server.
+
+To enable this logging, pass the optional string `log` as a second argument when starting the server, e.g.:
+
+```bash
+./server <port> log
+```
+
+**IMPORTANT**: have a look at `experiments/1-baseline/server.c` and investigate how logging is done:
+
+-   `server.c` opens `server.log` in write mode (`"w"`) in the `main` function before starting to accept connections.
+-   Each time a request is processed, the relevant information is appended to the log file using `timelog.h`.
+-   Please ensure that your experiment implementations also log relevant information to `server.log` in their respective folders.
+-   Please iterate upon the existing logging mechanism to include any **additional data** you deem necessary for your experiments.
+
+### Experiment 1: _Baseline performance_
 
 <details>
 
@@ -245,11 +271,79 @@ Work in progress.
 
 | Description  | Value      |
 | ------------ | ---------- |
-| Conducted by | name       |
-| Date         | YYYY-MM-DD |
+| Conducted by | Vincent    |
+| Date         | 21-10-2025 |
 
 </details>
 
-### Experiment 2: _Producer-Consumer Model_
+### Experiment 2: _Caching_
 
-### ...
+In this experiment, we investigate the impact of caching previously computed hashes to speed up the brute-force search process.
+
+<details>
+
+<summary>Details</summary>
+
+| Description  | Value |
+| ------------ | ----- |
+| Conducted by | ...   |
+| Date         | ...   |
+
+</details>
+
+### Experiment 3: _Multiprocess_
+
+In this experiment, we explore the use of multiple processes to handle concurrent client requests and improve server performance.
+
+<details>
+
+<summary>Details</summary>
+
+| Description  | Value |
+| ------------ | ----- |
+| Conducted by | ...   |
+| Date         | ...   |
+
+</details>
+
+### Experiment 4: _Multithreading_
+
+In this experiment, we investigate the use of multithreading to handle concurrent client requests and improve server performance.
+
+<details>
+
+<summary>Details</summary>
+
+| Description  | Value |
+| ------------ | ----- |
+| Conducted by | ...   |
+| Date         | ...   |
+
+</details>
+
+### Experiment 5: _Priority Scheduling_
+
+In this experiment, we explore the implementation of priority scheduling to manage client requests based on their assigned priority levels.
+
+<details>
+
+<summary>Details</summary>
+
+| Description  | Value |
+| ------------ | ----- |
+| Conducted by | ...   |
+| Date         | ...   |
+
+</details>
+
+### Experiment 6: _Producer-Consumer Model_
+
+In this experiment, we implement a producer-consumer model to efficiently manage client requests and improve server performance.
+
+<details>
+<summary>Details</summary>
+| Description  | Value |
+| ------------ | ----- |
+| Conducted by | ...   |
+| Date         | ...   |
+</details>

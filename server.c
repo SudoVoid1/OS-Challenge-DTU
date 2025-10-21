@@ -19,7 +19,7 @@
 #include "include/utils.h"
 
 // provided by Xefa
-#include "messages.h"
+#include "include/messages.h"
 
 static volatile sig_atomic_t should_exit = 0;
 // Global log file handle for request timing (opened in main)
@@ -86,11 +86,28 @@ uint16_t parse_port(const char *arg, int default_port)
 int main(int argc, char *argv[])
 {
 
-    // There must be exactly 1 user argument (the port number)
-    if (argc != 2)
+    // There must at least exactly 1 user argument (the port number)
+    // and at most 2 arguments (optional logging boolean)
+    if (argc < 2 || argc > 3)
     {
-        fprintf(stderr, "Usage: %s <port>\n", argv[0]);
+        fprintf(stderr, "Usage: %s <port> [log]\n", argv[0]);
         exit(EXIT_FAILURE);
+    }
+
+    // Check if logging is enabled
+    int logging_enabled = 0;
+    if (argc == 3)
+    {
+        if (strcmp(argv[2], "log") == 0)
+        {
+            logging_enabled = 1;
+            printf("Logging enabled.\n");
+        }
+        else
+        {
+            fprintf(stderr, "Invalid logging argument. Use 'log' to enable logging.\n");
+            exit(EXIT_FAILURE);
+        }
     }
 
     // Parse the port number from the command line argument
@@ -109,13 +126,19 @@ int main(int argc, char *argv[])
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
 
-    // Open log file before starting to accept connections
-    // This will be created in the server's working directory
-    g_logf = fopen("server.log", "w");
-    if (!g_logf)
-        perror("fopen(server.log)");
-    else
-        fprintf(g_logf, "thread,priority,start_ns,end_ns,duration_ns,answer\n");
+    // Open log file if logging is enabled
+    if (logging_enabled)
+    {
+        // Open log file before starting to accept connections
+        // This will be created in the server's working directory
+        // If it already exists, it will be overwritten
+        g_logf = fopen("server.log", "w");
+
+        if (!g_logf)
+            perror("fopen(server.log)");
+        else
+            fprintf(g_logf, "thread,priority,start_ns,end_ns,duration_ns,answer\n");
+    }
 
     // Create the listening socket and
     // bind it to the argument (or default) port.
