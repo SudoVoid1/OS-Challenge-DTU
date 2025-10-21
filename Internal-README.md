@@ -64,6 +64,13 @@ On the **client** VM:
 cd os-challenge-common
 ```
 
+### Switching to a certain branch
+
+```bash
+git fetch --all
+git checkout <branch-name>
+```
+
 ### Before you start coding
 
 I recommend:
