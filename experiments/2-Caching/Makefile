@@ -41,7 +41,7 @@ LDFLAGS += -pthread
 
 
 TARGET  = server
-OBJ     = src/bruteforce.o src/socketSetup.o src/handleClient.o src/utils.o server.o
+OBJ     = src/bruteforce.o src/socketSetup.o src/handleClient.o src/utils.o src/cache.c server.o
 
 # Linking step: combine object files into the final executable
 # -> this step happens after all individual source files are compiled into object files
