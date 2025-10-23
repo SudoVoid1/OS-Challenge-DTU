@@ -65,7 +65,31 @@ int addToCache(RequestPacket clientRequest, uint64_t answer){
     return 0;
 }
 
-void resizeCache(size_t updateCapacity);
+void resizeCache(size_t updateCapacity) {
+    // Save old cache
+    CacheEntry *oldCache = cache;
+    size_t oldSize = cacheSize;
+
+    // Allocate new cache
+    cache = calloc(updateCapacity, sizeof(CacheEntry));
+    if (!cache) {
+        fprintf(stderr, "Failed to allocate resized cache.\n");
+        exit(EXIT_FAILURE);
+    }
+
+    cacheSize = updateCapacity;
+    cacheCount = 0;
+
+    // Reinsert old entries
+    for (size_t i = 0; i < oldSize; ++i) {
+        if (oldCache[i].occupied) {
+            addToCache(oldCache[i].clientRequest, oldCache[i].value);
+        }
+    }
+
+    // Free old cache
+    free(oldCache);
+}
 
 int isCacheEmpty(){
     return cacheCount == 0;
