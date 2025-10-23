@@ -286,8 +286,8 @@ In this experiment, we investigate the impact of caching previously computed has
 
 | Description  | Value |
 | ------------ | ----- |
-| Conducted by | ...   |
-| Date         | ...   |
+| Conducted by | Lucas Kememr   |
+| Date         | Oct 23, 2025 -    |
 
 </details>
 
