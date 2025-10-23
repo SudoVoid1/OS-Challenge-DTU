@@ -156,7 +156,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 		}
 	}
 	uint64_t t_end = now_ns();
-	log_request(g_logf, answer, req.priority, t_start, t_end);
+	log_request(g_logf, answer_be, req.priority, t_start, t_end);
 	if(answer_be == -1){
 		printf("Hashtable didn't fill value correctly");
 		exit(EXIT_FAILURE);

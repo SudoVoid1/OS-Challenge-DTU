@@ -12,9 +12,9 @@ size_t cacheMisses = 0;
 
 // Hash function that combines the start, end, and target hash from the clientRequest.
 static int computeHash(const RequestPacket *clientRequest ){
-    uint64_t h = clientRequest->start_be ^ clientRequest->end_be;
-    for (int i = 0; i < PACKET_HASH_SIZE; ++i) {
-        h = h * 31 + clientRequest->hash_be[i]; 
+    uint64_t h = 5381;
+    for (int i = 0; i < 32; ++i) {
+        h = ((h << 5) + h) ^ clientRequest->hash_be[i];
     }
     return h;
 }
