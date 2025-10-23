@@ -6,6 +6,10 @@ CacheEntry *cache = NULL;
 size_t cacheSize = 0;
 size_t cacheCount = 0;
 
+size_t cacheHits = 0;
+size_t cacheMisses = 0;
+
+
 // Hash function that combines the start, end, and target hash from the clientRequest.
 static int computeHash(const RequestPacket *clientRequest ){
     uint64_t h = clientRequest->start_be ^ clientRequest->end_be;
@@ -129,7 +133,7 @@ void debugPrintHashStats(){
     printf("Cache Size: %zu\n", cacheSize);
     printf("Cache Count: %zu\n", cacheCount);
     printf("Load Factor: %.2f\n", (double)cacheCount / cacheSize);
-    
+
     size_t total = cacheHits + cacheMisses;
     double hitRate = total ? ((double)cacheHits / total) * 100.0 : 0.0;
 
