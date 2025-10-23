@@ -108,6 +108,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	// Check if the request has already been processed
 	//		if 1, skip bruteforcing and fill answer_be with the answer 
 	//		if 0, do bruteforcing normally and hash the answer
+	uint64_t t_start = now_ns();
 	if (searchCache(req,  &answer_be) == 0){
 
 		// Converts the start, end fields
@@ -133,12 +134,12 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 		//			in host byte order
 		// 		-> if not found, 'answer' remains 0
 		// Measure request handling time around the compute-heavy section
-		uint64_t t_start = now_ns();
+		//uint64_t t_start = now_ns();
 		int found = bruteforce_hash(start, end, req.hash_be, &answer);
-		uint64_t t_end = now_ns();
+		//uint64_t t_end = now_ns();
 
 		// Log: thread id, priority, start_ns, end_ns, duration, answer
-		log_request(g_logf, answer, req.priority, t_start, t_end);
+		//log_request(g_logf, answer, req.priority, t_start, t_end);
 
 
 		// Send the response back to the client
@@ -154,7 +155,8 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 			addToCache(req,answer_be);
 		}
 	}
-
+	uint64_t t_end = now_ns();
+	log_request(g_logf, answer, req.priority, t_start, t_end);
 	if(answer_be == -1){
 		printf("Hashtable didn't fill value correctly");
 		exit(EXIT_FAILURE);
