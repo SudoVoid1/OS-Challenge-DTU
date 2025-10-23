@@ -8,7 +8,6 @@
 #include "../include/cache.h"
 // Timing and logging utilities
 #include "timelog.h"
-#include <cstdlib>
 // Global log file handle (opened in main)
 extern FILE *g_logf;
 
