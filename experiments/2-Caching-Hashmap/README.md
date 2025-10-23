@@ -90,34 +90,36 @@ Metrics recorded:
 
 ### Visualizations
 
-####  Norep Repetition
+####  No Repetition (0%)
 
-- ![Image](image/baseline-cache-norep-histogram-duration.png)
-- ![Image](image/baseline-cache-norep-scatter-duration.png)
+- **Baseline VS Cache (no Bloom Filter)**
+    - ![Image](image/baseline-cache-norep-histogram-duration.png)
+    - ![Image](image/baseline-cache-norep-scatter-duration.png)
+    - ![Image](image/baseline-cache-norep-score-by-priority.png)
+- **Baseline VS Cache (with Bloom Filter)**
+    - ![Image](image/baseline-bloom-norep-histogram-duration.png)
+    - ![Image](image/baseline-bloom-norep-scatter-duration.png)
+    - ![Image](image/baseline-bloom-norep-score-by-priority.png)
 
-- ![Image](image/baseline-cache-norep-score-by-priority.png)
+####  Low Repetition (20%)
+- **Baseline VS Cache (no Bloom Filter)**
+    - ![Image](image/baseline-cache-lowrep-histogram-duration.png)
+    - ![Image](image/baseline-cache-lowrep-scatter-duration.png)
+    - ![Image](image/baseline-cache-lowrep-score-by-priority.png)
+- **Baseline VS Cache (with Bloom Filter)**
+    - ![Image](image/baseline-bloom-lowrep-histogram-duration.png)
+    - ![Image](image/baseline-bloom-lowrep-scatter-duration.png)
+    - ![Image](image/baseline-bloom-lowrep-score-by-priority.png)
 
-- ![Image](image/baseline-bloom-norep-histogram-duration.png)
-- ![Image](image/baseline-bloom-norep-scatter-duration.png)
-- ![Image](image/baseline-bloom-norep-score-by-priority.png)
-
-####  Lowrep Repetition
-
-- `../images/baseline-cache-lowrep-histogram-duration.png`
-- `baseline-cache-lowrep-scatter-duration.png`
-- `baseline-cache-lowrep-score-by-priority.png`
-- `baseline-bloom-lowrep-histogram-duration.png`
-- `baseline-bloom-lowrep-scatter-duration.png`
-- `baseline-bloom-lowrep-score-by-priority.png`
-
-####  Highrep Repetition
-
-- `baseline-cache-highrep-histogram-duration.png`
-- `baseline-cache-highrep-scatter-duration.png`
-- `baseline-cache-highrep-score-by-priority.png`
-- `baseline-bloom-highrep-histogram-duration.png`
-- `baseline-bloom-highrep-scatter-duration.png`
-- `baseline-bloom-highrep-score-by-priority.png`
+####  High Repetition (80%)
+- **Baseline VS Cache (no Bloom Filter)**
+    - ![Image](image/baseline-cache-highrep-histogram-duration.png)
+    - ![Image](image/baseline-cache-highrep-scatter-duration.png)
+    - ![Image](image/baseline-cache-highrep-score-by-priority.png)
+- **Baseline VS Cache (with Bloom Filter)**  
+    - ![Image](image/baseline-bloom-highrep-histogram-duration.png)
+    - ![Image](image/baseline-bloom-highrep-scatter-duration.png)
+    - ![Image](image/baseline-bloom-highrep-score-by-priority.png)
 
 ## 5. Analysis
 
