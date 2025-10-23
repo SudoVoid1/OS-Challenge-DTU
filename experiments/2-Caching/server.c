@@ -17,6 +17,7 @@
 #include "include/handleClient.h"
 #include "include/socketSetup.h"
 #include "include/utils.h"
+#include "include/cache.h"
 
 // provided by Xefa
 #include "include/messages.h"
@@ -200,7 +201,7 @@ int main(int argc, char *argv[])
 
     // Debug
     // printf("\nServer shutting down.\n");
-
+    debugPrintHashStats();
     // Clean up resources and exit
     return EXIT_SUCCESS;
 }

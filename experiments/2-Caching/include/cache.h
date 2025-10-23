@@ -34,7 +34,7 @@ int addToCache(RequestPacket clientRequest, uint64_t answer);
 // Can resize the cache depending on the load factor threshold
 void resizeCache(size_t updateCapacity);
 
-void debugLoadCapacity();
+void debugPrintHashStats();
 
 // Utility function to clear the cache, might need if there is ALOT of requests and memory usage becomes a issue.
 int clearCache();

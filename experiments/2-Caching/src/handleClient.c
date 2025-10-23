@@ -153,6 +153,8 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 		if(found){
 			addToCache(req,answer_be);
 		}
+	}else{
+		printf("Found value in hashtable");
 	}
 
 	if(answer_be == -1){
