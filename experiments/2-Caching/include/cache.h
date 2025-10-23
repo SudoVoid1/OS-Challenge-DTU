@@ -22,6 +22,10 @@ extern CacheEntry *cache;
 extern size_t cacheSize;
 extern size_t cacheCount;
 
+//Debug 
+extern size_t cacheHits;
+extern size_t cacheMisses;
+
 // Need to hash the start, end, and hash from the request packet to get the answer (if it exists)
 // If it exists, skip bruteforcing, else bruteforce the answer and add it to the cache.
 int searchCache(RequestPacket clientRequest, uint64_t *answer);

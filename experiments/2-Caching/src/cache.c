@@ -23,7 +23,10 @@ static int requestEquals(const RequestPacket *a, const RequestPacket *b) {
 }
 
 int searchCache(RequestPacket clientRequest, uint64_t *answer){
-    if (!cache || cacheSize == 0) return 0;
+    if (!cache || cacheSize == 0) {
+        cacheMisses++;
+        return 0;
+    }
 
     uint64_t h = computeHash(&clientRequest);
     size_t index = h % cacheSize;
@@ -33,10 +36,12 @@ int searchCache(RequestPacket clientRequest, uint64_t *answer){
         // If the space is filled and the requestPackets are the same
         if (cache[probe].occupied && requestEquals(&cache[probe].clientRequest, &clientRequest)) {
             *answer = cache[probe].value;
+            cacheHits++;
             return 1;
         }
     }
     // If the request hasn't been seen yet, we return 0 to signal that we need to bruteforce
+    cacheMisses++;
     return 0;
 }
 int addToCache(RequestPacket clientRequest, uint64_t answer){
@@ -124,6 +129,14 @@ void debugPrintHashStats(){
     printf("Cache Size: %zu\n", cacheSize);
     printf("Cache Count: %zu\n", cacheCount);
     printf("Load Factor: %.2f\n", (double)cacheCount / cacheSize);
+    
+    size_t total = cacheHits + cacheMisses;
+    double hitRate = total ? ((double)cacheHits / total) * 100.0 : 0.0;
+
+    printf("Cache Stats:\n");
+    printf("  Hits:    %zu\n", cacheHits);
+    printf("  Misses:  %zu\n", cacheMisses);
+    printf("  HitRate: %.2f%%\n", hitRate);
     // Full debug to see contents of the cache/hash table
     //debugPrintFullHashtable();
 }
