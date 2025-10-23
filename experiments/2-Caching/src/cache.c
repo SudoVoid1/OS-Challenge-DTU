@@ -10,7 +10,7 @@ size_t cacheCount = 0;
 static int computeHash(const RequestPacket *clientRequest ){
     uint64_t h = clientRequest->start_be ^ clientRequest->end_be;
     for (int i = 0; i < PACKET_HASH_SIZE; ++i) {
-        h ^= ((uint64_t)clientRequest->hash_be[i]) << (i % 8);
+        h = h * 31 + clientRequest->hash_be[i]; 
     }
     return h;
 }
@@ -46,7 +46,7 @@ int addToCache(RequestPacket clientRequest, uint64_t answer){
     }
     // If we surpase the load factor we need to resize the cache to accomodate new entries
     if ((double)cacheCount / cacheSize >= LOAD_FACTOR_THRESHOLD){
-        resizeCache(2* cacheSize );
+        resizeCache(2 * cacheSize );
     }
 
     uint64_t h = computeHash(&clientRequest);
@@ -127,6 +127,4 @@ void debugPrintHashStats(){
     // Full debug to see contents of the cache/hash table
     //debugPrintFullHashtable();
 }
-
-
 

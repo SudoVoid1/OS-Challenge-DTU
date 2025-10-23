@@ -8,7 +8,7 @@
 #include "../include/messages.h"
 #include "../include/requestPacket.h"
 
-#define HASH_INIT_CAPACITY 100
+#define HASH_INIT_CAPACITY 101
 #define LOAD_FACTOR_THRESHOLD 0.75
 
 
