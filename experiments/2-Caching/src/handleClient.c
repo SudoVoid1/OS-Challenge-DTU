@@ -147,7 +147,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 
 		// Convert the answer from host endianness
 		//	to big-endian (network-order) format
-		uint64_t answer_be = htobe64(answer);
+		answer_be = htobe64(answer);
 
 		//If we found a answer we need to add the request with the answer to the 
 		if(found){
