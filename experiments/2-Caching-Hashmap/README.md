@@ -88,6 +88,37 @@ Metrics recorded:
 | First-Time Latency (ms)   | 741.99         | 800.39               |
 | Repeated Latency (ms)     | 475.64         | 63.61                |
 
+### Visualizations
+
+####  Norep Repetition
+
+- ![Image](image/baseline-cache-norep-histogram-duration.png)
+- ![Image](image/baseline-cache-norep-scatter-duration.png)
+
+- ![Image](image/baseline-cache-norep-score-by-priority.png)
+
+- ![Image](image/baseline-bloom-norep-histogram-duration.png)
+- ![Image](image/baseline-bloom-norep-scatter-duration.png)
+- ![Image](image/baseline-bloom-norep-score-by-priority.png)
+
+####  Lowrep Repetition
+
+- `../images/baseline-cache-lowrep-histogram-duration.png`
+- `baseline-cache-lowrep-scatter-duration.png`
+- `baseline-cache-lowrep-score-by-priority.png`
+- `baseline-bloom-lowrep-histogram-duration.png`
+- `baseline-bloom-lowrep-scatter-duration.png`
+- `baseline-bloom-lowrep-score-by-priority.png`
+
+####  Highrep Repetition
+
+- `baseline-cache-highrep-histogram-duration.png`
+- `baseline-cache-highrep-scatter-duration.png`
+- `baseline-cache-highrep-score-by-priority.png`
+- `baseline-bloom-highrep-histogram-duration.png`
+- `baseline-bloom-highrep-scatter-duration.png`
+- `baseline-bloom-highrep-score-by-priority.png`
+
 ## 5. Analysis
 
 - **Caching consistently reduced repeated request latency**, even under low repetition.
