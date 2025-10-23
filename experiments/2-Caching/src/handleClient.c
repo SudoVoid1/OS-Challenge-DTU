@@ -5,8 +5,10 @@
 #include "../include/utils.h"
 #include "../include/bruteforce.h"
 #include "../include/requestPacket.h" // struct for the request packet
+#include "../include/cache.h"
 // Timing and logging utilities
 #include "timelog.h"
+#include <cstdlib>
 // Global log file handle (opened in main)
 extern FILE *g_logf;
 
@@ -99,51 +101,65 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	memcpy(&req.end_be, request_buf + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE);		   // the next 8 bytes are the end
 	memcpy(&req.priority, request_buf + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE); // the last byte is the priority
 
-	// Converts the start, end fields
-	//		from network byte order (big-endian)
-	// 		to the HOST's native byte order (which may be little-endian)
-	uint64_t start = be64toh(req.start_be);
-	uint64_t end = be64toh(req.end_be);
-
-	//! Note that req.hash is of type uint8_t[32]
-	// 	-> it is just an array of bytes, so no endianness conversion is needed
-	// 	-> the hash is always treated as a byte array
-
-	// Debug (print the start, end, priority values)
-	// printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
-	// 	   (unsigned long long)start,
-	// 	   (unsigned long long)end,
-	// 	   (unsigned)req.priority);
-
 	// Unsigned 64-bit integer to hold the answer
 	// 		(found preimage that was used to generate the SHA-256 hash)
 	uint64_t answer = 0;
+	uint64_t answer_be = -1;
 
-	// Call the bruteforce function to find the preimage
-	// 		-> this function is defined in bruteforce.c
-	// 		-> it returns 1 if found, 0 if not found
-	// 		-> if found, the preimage is stored in 'answer'
-	//			in host byte order
-	// 		-> if not found, 'answer' remains 0
-	// Measure request handling time around the compute-heavy section
-	uint64_t t_start = now_ns();
-	int found = bruteforce_hash(start, end, req.hash_be, &answer);
-	uint64_t t_end = now_ns();
+	// Check if the request has already been processed
+	//		if 1, skip bruteforcing and fill answer_be with the answer 
+	//		if 0, do bruteforcing normally and hash the answer
+	if (searchCache(req,  &answer_be) == 0){
 
-	// Log: thread id, priority, start_ns, end_ns, duration, answer
-	log_request(g_logf, answer, req.priority, t_start, t_end);
+		// Converts the start, end fields
+		//		from network byte order (big-endian)
+		// 		to the HOST's native byte order (which may be little-endian)
+		uint64_t start = be64toh(req.start_be);
+		uint64_t end = be64toh(req.end_be);
 
-	// If not found, answer stays 0.
-	// We don't really need found for anything else, so we can just ignore it.
-	(void)found;
+		//! Note that req.hash is of type uint8_t[32]
+		// 	-> it is just an array of bytes, so no endianness conversion is needed
+		// 	-> the hash is always treated as a byte array
 
-	// Send the response back to the client
-	// 		-> the response is the 8-byte preimage (or 0 if not found)
-	// 		-> it must be sent in big-endian format
+		// Debug (print the start, end, priority values)
+		// printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
+		// 	   (unsigned long long)start,
+		// 	   (unsigned long long)end,
+		// 	   (unsigned)req.priority);
 
-	// Convert the answer from host endianness
-	//	to big-endian (network-order) format
-	uint64_t answer_be = htobe64(answer);
+		// Call the bruteforce function to find the preimage
+		// 		-> this function is defined in bruteforce.c
+		// 		-> it returns 1 if found, 0 if not found
+		// 		-> if found, the preimage is stored in 'answer'
+		//			in host byte order
+		// 		-> if not found, 'answer' remains 0
+		// Measure request handling time around the compute-heavy section
+		uint64_t t_start = now_ns();
+		int found = bruteforce_hash(start, end, req.hash_be, &answer);
+		uint64_t t_end = now_ns();
+
+		// Log: thread id, priority, start_ns, end_ns, duration, answer
+		log_request(g_logf, answer, req.priority, t_start, t_end);
+
+
+		// Send the response back to the client
+		// 		-> the response is the 8-byte preimage (or 0 if not found)
+		// 		-> it must be sent in big-endian format
+
+		// Convert the answer from host endianness
+		//	to big-endian (network-order) format
+		uint64_t answer_be = htobe64(answer);
+
+		//If we found a answer we need to add the request with the answer to the 
+		if(found){
+			addToCache(req,answer_be);
+		}
+	}
+
+	if(answer_be == -1){
+		printf("Hashtable didn't fill value correctly");
+		exit(EXIT_FAILURE);
+	}
 
 	// Send n bytes to the client
 	//		-> send_n is a utility function defined in utils.c
