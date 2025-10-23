@@ -9,7 +9,7 @@
 #include "../include/requestPacket.h"
 
 #define HASH_INIT_CAPACITY 101
-#define LOAD_FACTOR_THRESHOLD 0.75
+#define LOAD_FACTOR_THRESHOLD .5
 
 
 typedef struct {
