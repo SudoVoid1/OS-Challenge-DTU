@@ -8,6 +8,7 @@
 #include "../include/cache.h"
 // Timing and logging utilities
 #include "timelog.h"
+#include <time.h>
 // Global log file handle (opened in main)
 extern FILE *g_logf;
 
@@ -152,7 +153,12 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 
 		//If we found a answer we need to add the request with the answer to the 
 		if(found){
+			struct timespec start, end;
+			clock_gettime(CLOCK_MONOTONIC, &start);
 			addToCache(req,answer_be);
+			clock_gettime(CLOCK_MONOTONIC, &end);
+			double elapsedMs = (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1e6;
+			printf("addToCache took %.3f ms\n", elapsedMs);
 		}
 	}
 	uint64_t t_end = now_ns();
