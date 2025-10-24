@@ -67,6 +67,7 @@ int searchCache(RequestPacket clientRequest, uint64_t *answer){
         cacheMisses++;
         return 0;
     }
+    int probeSteps = 0;
     // Computes the index for the hash we're looking for
     uint64_t h = computeHash(&clientRequest);
     size_t index = h % cacheSize;
@@ -78,8 +79,10 @@ int searchCache(RequestPacket clientRequest, uint64_t *answer){
         if (cache[probe].occupied && requestEquals(&cache[probe].clientRequest, &clientRequest)) {
             *answer = cache[probe].value;
             cacheHits++;
+            printf("[searchCache] probes: %d\n", probeSteps);
             return 1;
         }
+        probeSteps++;
     }
     // If the request hasn't been seen yet, we return 0 to signal that we need to bruteforce
     cacheMisses++;
@@ -108,6 +111,8 @@ int addToCache(RequestPacket clientRequest, uint64_t answer){
     uint64_t h = computeHash(&clientRequest);
     size_t index = h % cacheSize;
 
+    int probeSteps = 0;
+
     for (size_t i = 0; i < cacheSize; ++i) {
         size_t probe = (index + i) % cacheSize;
         if (!cache[probe].occupied) {
@@ -115,8 +120,10 @@ int addToCache(RequestPacket clientRequest, uint64_t answer){
             cache[probe].value = answer;
             cache[probe].occupied = 1;
             cacheCount++;
+            printf("[addToCache] probes: %d\n", probeSteps);
             return 1;
         }
+        probeSteps++;
     }
     return 0;
 }
