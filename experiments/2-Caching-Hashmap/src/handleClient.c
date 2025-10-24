@@ -110,7 +110,13 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	//		if 1, skip bruteforcing and fill answer_be with the answer 
 	//		if 0, do bruteforcing normally and hash the answer
 	uint64_t t_start = now_ns();
-	if (searchCache(req,  &answer_be) == 0){
+	struct timespec start, end;
+	clock_gettime(CLOCK_MONOTONIC, &start);
+	int exists = searchCache(req,  &answer_be);
+	clock_gettime(CLOCK_MONOTONIC, &end);
+	double elapsedMs = (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1e6;
+	printf("searchCache took %.3f ms\n", elapsedMs);
+	if (exists == 0){
 
 		// Converts the start, end fields
 		//		from network byte order (big-endian)
