@@ -10,31 +10,56 @@ size_t cacheHits = 0;
 size_t cacheMisses = 0;
 
 
-// Hash function that combines the start, end, and target hash from the clientRequest.
+/**
+ * @brief   Computes a hash for the clients request using the DJB2-XOR algorithm
+ *
+ * @param   RequestPacket       A pointer to a struct holding the clients request
+ * @return  int                 The computed hash for the cache
+ 
+ */
 static int computeHash(const RequestPacket *clientRequest ){
     uint64_t h = 5381;
-    for (int i = 0; i < 32; ++i) {
+    for (int i = 0; i < PACKET_HASH_SIZE; ++i) {
         h = ((h << 5) + h) ^ clientRequest->hash_be[i];
     }
     return h;
 }
 
-// Just a helper function to compare the contents of two RequestPackets.
+/**
+ * @brief   A simple utility function to compare RequestPacket structs
+ *
+ * @param   a          A pointer to a RequestPacket struct
+ * @param   b          A pointer to a RequestPacket struct
+ * @return  int       
+ * @retval  1          The two RequestPackets ARE equal
+ * @retval  0          The two RequestPackets AREN'T equal
+ */
 static int requestEquals(const RequestPacket *a, const RequestPacket *b) {
     return a->start_be == b->start_be &&
            a->end_be == b->end_be &&
            memcmp(a->hash_be, b->hash_be, PACKET_HASH_SIZE) == 0;
 }
 
+/**
+ * @brief   A function to search the cache for a given request to see if it was already bruteforced
+ *
+ * @param   clientRequest       The RequestPacket sent by the client
+ * @param   answer              A pointer to hold the answer to the request (if found)
+ * @return  int                 Status of the search.
+ * @retval  1                   Request WAS found in the cache, storing the bruteforced answer.
+ * @retval  0                   Request WASN'T found in the cache
+ */
 int searchCache(RequestPacket clientRequest, uint64_t *answer){
+    // Quick exit for invalid cache (fallback to bruteforce)
     if (!cache || cacheSize == 0) {
         cacheMisses++;
         return 0;
     }
-
+    // Computes the index for the hash we're looking for
     uint64_t h = computeHash(&clientRequest);
     size_t index = h % cacheSize;
 
+    // Probes the index we found until it finds the matching request (and answer)
     for (size_t i = 0; i < cacheSize; ++i) {
         size_t probe = (index + i) % cacheSize;
         // If the space is filled and the requestPackets are the same
@@ -48,6 +73,16 @@ int searchCache(RequestPacket clientRequest, uint64_t *answer){
     cacheMisses++;
     return 0;
 }
+
+/**
+ * @brief   Adds a RequestPacket and its answer to the cache to be used for fast lookup later
+ *
+ * @param   clientRequest       The RequestPacket sent by the client
+ * @param   answer              The answer to the requst after bruteforcing it.
+ * @return  int                 Status of adding to cache.
+ * @retval  1                   Successfully added the value to the cache
+ * @retval  0                   Unable to add the value to the cachee
+ */
 int addToCache(RequestPacket clientRequest, uint64_t answer){
     // Init for the cache
     if (!cache || cacheSize == 0) {
@@ -74,6 +109,12 @@ int addToCache(RequestPacket clientRequest, uint64_t answer){
     return 0;
 }
 
+/**
+ * @brief   Ultility function to dynamically add more memory to the cache if the load factor gets to high
+ *
+ * @param   updateCapacity      The new capacity for the cache
+ * @return  void                Free's the memory of the old cache and returns
+ */
 void resizeCache(size_t updateCapacity) {
     // Save old cache
     CacheEntry *oldCache = cache;
@@ -96,7 +137,6 @@ void resizeCache(size_t updateCapacity) {
         }
     }
 
-    // Free old cache
     free(oldCache);
 }
 
