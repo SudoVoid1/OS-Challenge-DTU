@@ -1,5 +1,4 @@
 #include "../include/cache.h"
-#include <cstdint>
 #include <stdint.h>
 #include <string.h>
 
