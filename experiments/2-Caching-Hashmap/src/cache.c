@@ -17,7 +17,7 @@ size_t cacheMisses = 0;
  * @return  int                 The computed hash for the cache
  
  */
-static int computeHash(const RequestPacket *clientRequest ){
+static uint64_t computeHash(const RequestPacket *clientRequest ){
     uint64_t folded = 0;
 
     // SHA-256 digest is 32 bytes → 4 × 8-byte chunks
@@ -84,6 +84,7 @@ int searchCache(RequestPacket clientRequest, uint64_t *answer){
         }
         probeSteps++;
     }
+    printf("[searchCache] probes: %d\n", probeSteps);
     // If the request hasn't been seen yet, we return 0 to signal that we need to bruteforce
     cacheMisses++;
     return 0;
@@ -125,6 +126,7 @@ int addToCache(RequestPacket clientRequest, uint64_t answer){
         }
         probeSteps++;
     }
+    printf("[addToCache] probes: %d (failed to insert)\n", probeSteps);
     return 0;
 }
 
