@@ -59,7 +59,11 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	// Buffer to hold the request packet (length defined in messages.h)
 	uint8_t request_buf[PACKET_REQUEST_SIZE];
 	// recv_n is a utility function that reads exactly n bytes from a file descriptor
-	ssize_t got = recv_n(client_fd, request_buf, PACKET_REQUEST_SIZE);
+	
+	uint64_t t_recv_start = now_ns();
+    ssize_t got = recv_n(client_fd, request_buf, PACKET_REQUEST_SIZE);
+    uint64_t t_recv_end = now_ns();
+    log_debug_ns("recv_n", 0, t_recv_start, t_recv_end);
 
 	// Incorrect number of bytes read
 	if (got != PACKET_REQUEST_SIZE)
@@ -108,15 +112,13 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	// Check if the request has already been processed
 	//		if 1, skip bruteforcing and fill answer_be with the answer 
 	//		if 0, do bruteforcing normally and hash the answer
-	uint64_t t_start = now_ns();
-	// struct timespec start, end;
-	// clock_gettime(CLOCK_MONOTONIC, &start);
-	int exists = searchCache(req,  &answer_be);
-	// clock_gettime(CLOCK_MONOTONIC, &end);
-	// double elapsedMs = (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1e6;
-	// printf("searchCache took %.3f ms\n", elapsedMs);
-	if (exists == 0){
 
+	uint64_t t_search_start = now_ns();
+    int exists = searchCache(req, &answer_be);
+    uint64_t t_search_end = now_ns();
+    log_debug_ns("searchCache", req.priority, t_search_start, t_search_end);
+	
+	if (exists == 0){
 		// Converts the start, end fields
 		//		from network byte order (big-endian)
 		// 		to the HOST's native byte order (which may be little-endian)
@@ -139,14 +141,10 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 		// 		-> if found, the preimage is stored in 'answer'
 		//			in host byte order
 		// 		-> if not found, 'answer' remains 0
-		// Measure request handling time around the compute-heavy section
-		//uint64_t t_start = now_ns();
-		int found = bruteforce_hash(start, end, req.hash_be, &answer);
-		//uint64_t t_end = now_ns();
-
-		// Log: thread id, priority, start_ns, end_ns, duration, answer
-		//log_request(g_logf, answer, req.priority, t_start, t_end);
-
+		uint64_t t_brute_start = now_ns();
+        int found = bruteforce_hash(start, end, req.hash_be, &answer);
+        uint64_t t_brute_end = now_ns();
+        log_debug_ns("bruteforce", req.priority, t_brute_start, t_brute_end);
 
 		// Send the response back to the client
 		// 		-> the response is the 8-byte preimage (or 0 if not found)
@@ -158,16 +156,13 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 
 		//If we found a answer we need to add the request with the answer to the 
 		if(found){
-			// struct timespec start, end;
-			// clock_gettime(CLOCK_MONOTONIC, &start);
-			addToCache(req,answer_be);
-			// clock_gettime(CLOCK_MONOTONIC, &end);
-			// double elapsedMs = (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1e6;
-			// printf("addToCache took %.3f ms\n", elapsedMs);
+			uint64_t t_add_start = now_ns();
+            addToCache(req, answer_be);
+            uint64_t t_add_end = now_ns();
+            log_debug_ns("addToCache", req.priority, t_add_start, t_add_end);
 		}
 	}
-	uint64_t t_end = now_ns();
-	log_request(g_logf, answer_be, req.priority, t_start, t_end);
+
 	if(answer_be == -1){
 		printf("Hashtable didn't fill value correctly");
 		exit(EXIT_FAILURE);
@@ -177,8 +172,10 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	//		-> send_n is a utility function defined in utils.c
 	//		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
 	//		-> it returns the number of bytes sent, or -1 on error
-	ssize_t sent = send_n(client_fd, &answer_be, PACKET_RESPONSE_SIZE);
-
+	uint64_t t_send_start = now_ns();
+    ssize_t sent = send_n(client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+    uint64_t t_send_end = now_ns();
+    log_debug_ns("send_n", req.priority, t_send_start, t_send_end);
 	// Number of bytes sent is not correct
 	if (sent != PACKET_RESPONSE_SIZE)
 	{
