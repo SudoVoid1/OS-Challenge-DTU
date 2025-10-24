@@ -110,12 +110,12 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	//		if 1, skip bruteforcing and fill answer_be with the answer 
 	//		if 0, do bruteforcing normally and hash the answer
 	uint64_t t_start = now_ns();
-	struct timespec start, end;
-	clock_gettime(CLOCK_MONOTONIC, &start);
+	// struct timespec start, end;
+	// clock_gettime(CLOCK_MONOTONIC, &start);
 	int exists = searchCache(req,  &answer_be);
-	clock_gettime(CLOCK_MONOTONIC, &end);
-	double elapsedMs = (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1e6;
-	printf("searchCache took %.3f ms\n", elapsedMs);
+	// clock_gettime(CLOCK_MONOTONIC, &end);
+	// double elapsedMs = (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1e6;
+	// printf("searchCache took %.3f ms\n", elapsedMs);
 	if (exists == 0){
 
 		// Converts the start, end fields
@@ -159,12 +159,12 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 
 		//If we found a answer we need to add the request with the answer to the 
 		if(found){
-			struct timespec start, end;
-			clock_gettime(CLOCK_MONOTONIC, &start);
+			// struct timespec start, end;
+			// clock_gettime(CLOCK_MONOTONIC, &start);
 			addToCache(req,answer_be);
-			clock_gettime(CLOCK_MONOTONIC, &end);
-			double elapsedMs = (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1e6;
-			printf("addToCache took %.3f ms\n", elapsedMs);
+			// clock_gettime(CLOCK_MONOTONIC, &end);
+			// double elapsedMs = (end.tv_sec - start.tv_sec) * 1000.0 + (end.tv_nsec - start.tv_nsec) / 1e6;
+			// printf("addToCache took %.3f ms\n", elapsedMs);
 		}
 	}
 	uint64_t t_end = now_ns();
@@ -178,7 +178,12 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	//		-> send_n is a utility function defined in utils.c
 	//		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
 	//		-> it returns the number of bytes sent, or -1 on error
+	struct timespec startTime, endTime;
+	clock_gettime(CLOCK_MONOTONIC, &startTime);
 	ssize_t sent = send_n(client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+	clock_gettime(CLOCK_MONOTONIC, &endTime);
+	double elapsedMs = (endTime.tv_sec - startTime.tv_sec) * 1000.0 + (endTime.tv_nsec - startTime.tv_nsec) / 1e6;
+	printf("send took %.5f ms\n", elapsedMs);
 
 	// Number of bytes sent is not correct
 	if (sent != PACKET_RESPONSE_SIZE)
