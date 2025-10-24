@@ -8,7 +8,6 @@
 #include "../include/cache.h"
 // Timing and logging utilities
 #include "timelog.h"
-#include <time.h>
 // Global log file handle (opened in main)
 extern FILE *g_logf;
 
@@ -178,12 +177,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	//		-> send_n is a utility function defined in utils.c
 	//		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
 	//		-> it returns the number of bytes sent, or -1 on error
-	struct timespec startTime, endTime;
-	clock_gettime(CLOCK_MONOTONIC, &startTime);
 	ssize_t sent = send_n(client_fd, &answer_be, PACKET_RESPONSE_SIZE);
-	clock_gettime(CLOCK_MONOTONIC, &endTime);
-	double elapsedMs = (endTime.tv_sec - startTime.tv_sec) * 1000.0 + (endTime.tv_nsec - startTime.tv_nsec) / 1e6;
-	printf("send took %.5f ms\n", elapsedMs);
 
 	// Number of bytes sent is not correct
 	if (sent != PACKET_RESPONSE_SIZE)
