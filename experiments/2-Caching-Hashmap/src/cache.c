@@ -1,4 +1,5 @@
 #include "../include/cache.h"
+#include <cstdint>
 #include <stdint.h>
 #include <string.h>
 
@@ -18,11 +19,23 @@ size_t cacheMisses = 0;
  
  */
 static int computeHash(const RequestPacket *clientRequest ){
-    uint64_t h = 5381;
-    for (int i = 0; i < PACKET_HASH_SIZE; ++i) {
-        h = ((h << 5) + h) ^ clientRequest->hash_be[i];
+    uint64_t folded = 0;
+
+    // SHA-256 digest is 32 bytes → 4 × 8-byte chunks
+    for (int i = 0; i < 32; i += 8) {
+        uint64_t chunk = 0;
+        for (int j = 0; j < 8; ++j) {
+            chunk = (chunk << 8) | clientRequest->hash_be[i + j];
+        }
+        folded ^= chunk;
     }
-    return h;
+
+    return folded;
+    // uint64_t h = 5381;
+    // for (int i = 0; i < PACKET_HASH_SIZE; ++i) {
+    //     h = ((h << 5) + h) ^ clientRequest->hash_be[i];
+    // }
+    // return h;
 }
 
 /**
