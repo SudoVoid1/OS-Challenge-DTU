@@ -194,6 +194,6 @@ void debugPrintHashStats(){
     printf("  Misses:  %zu\n", cacheMisses);
     printf("  HitRate: %.2f%%\n", hitRate);
     // Full debug to see contents of the cache/hash table
-    //debugPrintFullHashtable();
+    debugPrintFullHashtable();
 }
 
