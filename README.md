@@ -40,35 +40,45 @@ os-challenge-bruteforcebrigade/
 │
 ├── .gitignore                      # ignore build artifacts
 ├── bruteforcebrigade.csv           # team information
+├── BruteForceBrigade-milestone.csv # milestone submission
 ├── Internal-README.md              # internal notes and knowledge base
 ├── Makefile                        # builds server at repo root
 ├── README.md                       # the file you are reading now :D
 ├── server.c                        # main entry point
+├── submission.py                   # submission script
+│
+├── benchmark-clients/              # benchmark client scripts
+├── common/                         # from os-challenge-common
 │
 ├── src/                            # implementation files
 │   ├── bruteforce.c                # brute-force logic
 │   ├── handleClient.c              # per-client connection handling
 │   ├── socketSetup.c               # socket setup and management
+│   ├── timelog.h                   # timing and logging utilities
 │   └── utils.c                     # utility functions
 │
-├── include/                        # headers
-│   ├── requestPacket.h             # request packet structures
-│   ├── messages.h                  # provided header from os-challenge-common
+├── include/                        # own headers
 │   ├── bruteforce.h                # brute-force function declarations
 │   ├── handleClient.h              # per-client connection handling function declarations
-│   ├── socketSetup.h               # socket setup function declarations
+│   ├── messages.h                  # provided by Xefa
+│   ├── requestPacket.h             # request packet structure
+│   ├── socketSetup.h               # socket setup and management function declarations
 │   └── utils.h                     # utility function declarations
 │
 ├── experiments/                    # each experiment has its own folder
 │   ├── 1-baseline/
 │   │   └── ...                     # To be completed.
-│   ├── 2-multi-process/
+│   ├── 2-caching/
 │   │   └── ...                     # To be completed.
-│   ├── 3-multi-thread/
+│   ├── 3-multiprocess/
 │   │   └── ...                     # To be completed.
-│   ├── 4-priority/
+│   ├── 4-multithreading/
 │   │   └── ...                     # To be completed.
-│   └── 5-producer-consumer/
+│   ├── 5-priority/
+│   │   └── ...                     # To be completed.
+│   ├── 6-producer-consumer/
+│   │   └── ...                     # To be completed.
+│   └── 7-multiprocessor/
 │       └── ...                     # To be completed.
 │
 └── images/                         # images for README.md
@@ -164,6 +174,21 @@ Add the key to your GitHub/GitLab account and then clone the repository:
 
 ```bash
 git clone <repository-url>
+```
+
+## Compiling and Running
+
+To compile the code, navigate to the project root directory, and run:
+
+```bash
+make clean
+make
+```
+
+This will generate an executable named `server`, which you can run with:
+
+```bash
+./server <port>
 ```
 
 ## Running the code on Apple Silicon without a VM
@@ -269,10 +294,9 @@ To enable this logging, pass the optional string `log` as a second argument when
 
 <summary>Details</summary>
 
-| Description  | Value      |
-| ------------ | ---------- |
-| Conducted by | Vincent    |
-| Date         | 21-10-2025 |
+| Description  | Value   |
+| ------------ | ------- |
+| Conducted by | Vincent |
 
 </details>
 
@@ -286,8 +310,8 @@ In this experiment, we investigate the impact of caching previously computed has
 
 | Description  | Value |
 | ------------ | ----- |
-| Conducted by | Lucas Kememr   |
-| Date         | Oct 23, 2025 -    |
+| Conducted by | Lucas |
+| Date         | ...   |
 
 </details>
 
@@ -299,10 +323,10 @@ In this experiment, we explore the use of multiple processes to handle concurren
 
 <summary>Details</summary>
 
-| Description  | Value |
-| ------------ | ----- |
-| Conducted by | ...   |
-| Date         | ...   |
+| Description  | Value   |
+| ------------ | ------- |
+| Conducted by | Vincent |
+| Date         | ...     |
 
 </details>
 
@@ -339,6 +363,18 @@ In this experiment, we explore the implementation of priority scheduling to mana
 ### Experiment 6: _Producer-Consumer Model_
 
 In this experiment, we implement a producer-consumer model to efficiently manage client requests and improve server performance.
+
+<details>
+<summary>Details</summary>
+| Description  | Value |
+| ------------ | ----- |
+| Conducted by | ...   |
+| Date         | ...   |
+</details>
+
+### Experiment 7: _Multiprocessor Utilization_
+
+In this experiment, we investigate the utilization of multiple processors to improve server performance and handle concurrent client requests more efficiently.
 
 <details>
 <summary>Details</summary>
