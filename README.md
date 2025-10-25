@@ -40,23 +40,29 @@ os-challenge-bruteforcebrigade/
 │
 ├── .gitignore                      # ignore build artifacts
 ├── bruteforcebrigade.csv           # team information
+├── BruteForceBrigade-milestone.csv # milestone submission
 ├── Internal-README.md              # internal notes and knowledge base
 ├── Makefile                        # builds server at repo root
-├── messages.h                      # provided header from os-challenge-common
 ├── README.md                       # the file you are reading now :D
 ├── server.c                        # main entry point
+├── submission.py                   # submission script
+│
+├── benchmark-clients/              # benchmark client scripts
+├── common/                         # from os-challenge-common
 │
 ├── src/                            # implementation files
 │   ├── bruteforce.c                # brute-force logic
 │   ├── handleClient.c              # per-client connection handling
 │   ├── socketSetup.c               # socket setup and management
+│   ├── timelog.h                   # timing and logging utilities
 │   └── utils.c                     # utility functions
 │
 ├── include/                        # own headers
-│   ├── requestPacket.h             # request packet structures
 │   ├── bruteforce.h                # brute-force function declarations
 │   ├── handleClient.h              # per-client connection handling function declarations
-│   ├── socketSetup.h               # socket setup function declarations
+│   ├── messages.h                  # provided by Xefa
+│   ├── requestPacket.h             # request packet structure
+│   ├── socketSetup.h               # socket setup and management function declarations
 │   └── utils.h                     # utility function declarations
 │
 ├── experiments/                    # each experiment has its own folder
