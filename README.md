@@ -42,6 +42,7 @@ os-challenge-bruteforcebrigade/
 ├── bruteforcebrigade.csv           # team information
 ├── Internal-README.md              # internal notes and knowledge base
 ├── Makefile                        # builds server at repo root
+├── messages.h                      # provided header from os-challenge-common
 ├── README.md                       # the file you are reading now :D
 ├── server.c                        # main entry point
 │
@@ -51,9 +52,8 @@ os-challenge-bruteforcebrigade/
 │   ├── socketSetup.c               # socket setup and management
 │   └── utils.c                     # utility functions
 │
-├── include/                        # headers
+├── include/                        # own headers
 │   ├── requestPacket.h             # request packet structures
-│   ├── messages.h                  # provided header from os-challenge-common
 │   ├── bruteforce.h                # brute-force function declarations
 │   ├── handleClient.h              # per-client connection handling function declarations
 │   ├── socketSetup.h               # socket setup function declarations
@@ -62,31 +62,20 @@ os-challenge-bruteforcebrigade/
 ├── experiments/                    # each experiment has its own folder
 │   ├── 1-baseline/
 │   │   └── ...                     # To be completed.
-│   ├── 2-multi-process/
+│   ├── 2-caching/
 │   │   └── ...                     # To be completed.
-│   ├── 3-multi-thread/
+│   ├── 3-multiprocess/
 │   │   └── ...                     # To be completed.
-│   ├── 4-priority/
+│   ├── 4-multithreading/
 │   │   └── ...                     # To be completed.
-│   └── 5-producer-consumer/
+│   ├── 5-priority/
+│   │   └── ...                     # To be completed.
+│   ├── 6-producer-consumer/
+│   │   └── ...                     # To be completed.
+│   └── 7-multiprocessor/
 │       └── ...                     # To be completed.
 │
 └── images/                         # images for README.md
-```
-
-## Compiling and Running the production server (main folder)
-
-To compile the production code (in the root directory), navigate to the project root directory, and run:
-
-```bash
-make clean
-make
-```
-
-This will generate an executable named `server`, which you can run with:
-
-```bash
-./server <port>
 ```
 
 ## VMware installation on Apple Silicon
@@ -166,104 +155,26 @@ Add the key to your GitHub/GitLab account and then clone the repository:
 git clone <repository-url>
 ```
 
-## Running the code on Apple Silicon without a VM
+## Compiling and Running
 
-Because we make use of `openssl` version `1.1`, which is not available on Apple Silicon via Homebrew, we need to install it manually.
-We'll do this using conda.
-
-### Install Conda
-
-You can install Miniconda by following the instructions [here](https://docs.conda.io/en/latest/miniconda.html).
-
-#### Create a new Conda environment
-
-Create a new Conda environment with name (`-n`) `ossl11` and with `openssl` version `1.1` (the `-y` flag automatically confirms the installation):
-
-```bash
-conda create -n ossl11 -y openssl=1.1
-```
-
-#### Activate the environment
-
-Activate the newly created environment with:
-
-```bash
-conda activate ossl11
-```
-
-### Running a 'client' request via your local machine
-
-#### Start the server
-
-Navigate to the experiment folder you're working on:
-
-```bash
-cd experiments/x-your-experiment
-```
-
-Compile the server:
+To compile the code, navigate to the project root directory, and run:
 
 ```bash
 make clean
 make
 ```
 
-Run on a specific port (see the `client` sript for which port to use):
+This will generate an executable named `server`, which you can run with:
 
 ```bash
 ./server <port>
 ```
 
-#### Run the client
-
-Navigate to the `client` folder ...
-
-```bash
-cd client
-```
-
-... and run your favourite client script, e.g.:
-
-```bash
-./run-client-milestone.sh
-```
-
----
-
-**NOTE!**
-
--   Make sure that OpenSSL 1.1 is correctly installed via conda (see above) and that you have activated the `ossl11` environment before running the client script.
--   Make sure your benchmark script is correctly pointing to the `common` folder.
--   Make sure your benchmark script uses `./locate-openssl.sh` to find the OpenSSL 1.1 library path (see `run-client.sh` and `run-client-milestone.sh` for examples).
--   Make sure the server is running before starting the client script.
--   You should also change the `PORT` variable in the script to match the port you started the server on.
-
 ## Experiments
 
-### Running Experiments
+Work in progress.
 
-See the section [Running a 'client' request on your local machine](#running-a-client-request-via-your-local-machine) above.
-
-**NOTE** because we don't want the background workload of our own Macs to interfere with the experiments, I recommend running the experiments inside the `server` Vagrant VM (on which you cloned this repository) as described in [VMware installation on Apple Silicon](#vmware-installation-on-apple-silicon).
-
-### Timing and logging
-
-The server logs each request's processing time, thread ID, and other relevant information to `server.log` in the experiment's folder **if you enable logging** when running the server.
-
-To enable this logging, pass the optional string `log` as a second argument when starting the server, e.g.:
-
-```bash
-./server <port> log
-```
-
-**IMPORTANT**: have a look at `experiments/1-baseline/server.c` and investigate how logging is done:
-
--   `server.c` opens `server.log` in write mode (`"w"`) in the `main` function before starting to accept connections.
--   Each time a request is processed, the relevant information is appended to the log file using `timelog.h`.
--   Please ensure that your experiment implementations also log relevant information to `server.log` in their respective folders.
--   Please iterate upon the existing logging mechanism to include any **additional data** you deem necessary for your experiments.
-
-### Experiment 1: _Baseline performance_
+### Experiment 1: _Multiple processes vs Multiple threads_
 
 <details>
 
@@ -271,8 +182,8 @@ To enable this logging, pass the optional string `log` as a second argument when
 
 | Description  | Value      |
 | ------------ | ---------- |
-| Conducted by | Vincent    |
-| Date         | 21-10-2025 |
+| Conducted by | name       |
+| Date         | YYYY-MM-DD |
 
 </details>
 
@@ -286,7 +197,7 @@ In this experiment, we investigate the impact of caching previously computed has
 
 | Description  | Value |
 | ------------ | ----- |
-| Conducted by | ...   |
+| Conducted by | Lucas |
 | Date         | ...   |
 
 </details>
@@ -299,10 +210,10 @@ In this experiment, we explore the use of multiple processes to handle concurren
 
 <summary>Details</summary>
 
-| Description  | Value |
-| ------------ | ----- |
-| Conducted by | ...   |
-| Date         | ...   |
+| Description  | Value   |
+| ------------ | ------- |
+| Conducted by | Vincent |
+| Date         | ...     |
 
 </details>
 
@@ -339,6 +250,18 @@ In this experiment, we explore the implementation of priority scheduling to mana
 ### Experiment 6: _Producer-Consumer Model_
 
 In this experiment, we implement a producer-consumer model to efficiently manage client requests and improve server performance.
+
+<details>
+<summary>Details</summary>
+| Description  | Value |
+| ------------ | ----- |
+| Conducted by | ...   |
+| Date         | ...   |
+</details>
+
+### Experiment 7: _Multiprocessor Utilization_
+
+In this experiment, we investigate the utilization of multiple processors to improve server performance and handle concurrent client requests more efficiently.
 
 <details>
 <summary>Details</summary>
