@@ -174,16 +174,15 @@ This will generate an executable named `server`, which you can run with:
 
 Work in progress.
 
-### Experiment 1: _Multiple processes vs Multiple threads_
+### Experiment 1: _Baseline performance_
 
 <details>
 
 <summary>Details</summary>
 
-| Description  | Value      |
-| ------------ | ---------- |
-| Conducted by | name       |
-| Date         | YYYY-MM-DD |
+| Description  | Value   |
+| ------------ | ------- |
+| Conducted by | Vincent |
 
 </details>
 
