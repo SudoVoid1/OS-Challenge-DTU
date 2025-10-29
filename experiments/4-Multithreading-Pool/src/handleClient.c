@@ -6,7 +6,7 @@
 #include "../include/bruteforce.h"
 #include "../include/requestPacket.h" // struct for the request packet
 // Timing and logging utilities
-#include "timelog.h"
+#include "../include/timelog.h"
 // Global log file handle (opened in main)
 extern FILE *g_logf;
 
