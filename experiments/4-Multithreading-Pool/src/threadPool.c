@@ -14,7 +14,7 @@ void* workTask(void* arg) {
     }
 }
 
-void start_worker_pool() {
+void createThreadPool() {
     long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
     if (num_cores < 1) num_cores = 1; // Fallback
 

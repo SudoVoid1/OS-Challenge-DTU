@@ -16,7 +16,9 @@
 // Headers created by us
 #include "include/handleClient.h"
 #include "include/handleRequest.h"
+#include "include/queue.h"
 #include "include/socketSetup.h"
+#include "include/threadPool.h"
 
 // provided by Xefa
 #include "include/messages.h"
@@ -140,6 +142,12 @@ int main(int argc, char *argv[])
             fprintf(g_logf, "thread,priority,start_ns,end_ns,duration_ns,answer\n");
     }
 
+    // Initializes the priority queue for requests
+    initQueue();
+
+    // Initializes the thread pool
+    createThreadPool();
+
     // Create the listening socket and
     // bind it to the argument (or default) port.
     int server_socket_fd = create_listening_socket(port);
@@ -178,12 +186,6 @@ int main(int argc, char *argv[])
             continue;
         }
 
-        // Handle the client
-        // if (handle_client(client_fd, client_address) < 0)
-        // {
-        //     perror("client");
-        //     exit(EXIT_FAILURE);
-        // }
         if(handleRequest(client_fd) < 0){
             perror("client");
             exit(EXIT_FAILURE);
