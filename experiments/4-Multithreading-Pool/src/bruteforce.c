@@ -3,6 +3,7 @@
 #include <string.h>
 #include <inttypes.h>
 #include "../include/messages.h"
+#include "../include/bruteforce.h"
 
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.
@@ -48,4 +49,70 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
 
     printf("Preimage not found in the given range.\n");
     return 0; // not found
+}
+
+void bruteForceCoordinator(void* data) {
+    BruteForceData* bd = (BruteForceData*)data;
+
+    while (1) {
+        pthread_mutex_lock(&bd->lock);
+        if (bd->found || bd->current >= bd->end || !bd->active) {
+            pthread_mutex_unlock(&bd->lock);
+            break;
+        }
+
+        uint64_t start = bd->current;
+        uint64_t chunk = bd->chunk_size;
+        bd->current += chunk;
+        pthread_mutex_unlock(&bd->lock);
+
+        uint64_t answer = 0;
+        int found = bruteforce_hash(start, start + chunk, bd->hash, &answer);
+
+        if (found) {
+            pthread_mutex_lock(&bd->lock);
+            bd->answer = answer;
+            bd->found = 1;
+            bd->active = 0;
+
+            uint64_t answer_be = htobe64(answer);
+            send_n(bd->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+            close(bd->client_fd);
+
+            pthread_mutex_unlock(&bd->lock);
+            pthread_mutex_destroy(&bd->lock);
+            free(bd);
+            break;
+        }
+    }
+}
+void helpBruteForce(BruteForceData* bd) {
+    pthread_mutex_lock(&bd->lock);
+    if (bd->found || bd->current >= bd->end || !bd->active) {
+        pthread_mutex_unlock(&bd->lock);
+        return;
+    }
+
+    uint64_t start = bd->current;
+    uint64_t chunk = bd->chunk_size;
+    bd->current += chunk;
+    pthread_mutex_unlock(&bd->lock);
+
+    uint64_t answer = 0;
+    int found = bruteforce_hash(start, start + chunk, bd->hash, &answer);
+
+    if (found) {
+        pthread_mutex_lock(&bd->lock);
+        bd->answer = answer;
+        bd->found = 1;
+        bd->active = 0;
+
+        uint64_t answer_be = htobe64(answer);
+        send_n(bd->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+        close(bd->client_fd);
+
+        pthread_mutex_unlock(&bd->lock);
+        pthread_mutex_destroy(&bd->lock);
+        free(bd);
+    }
 }
