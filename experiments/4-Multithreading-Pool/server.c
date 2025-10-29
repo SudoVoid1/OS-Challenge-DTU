@@ -15,8 +15,8 @@
 
 // Headers created by us
 #include "include/handleClient.h"
+#include "include/handleRequest.h"
 #include "include/socketSetup.h"
-#include "include/utils.h"
 
 // provided by Xefa
 #include "include/messages.h"
@@ -179,14 +179,19 @@ int main(int argc, char *argv[])
         }
 
         // Handle the client
-        if (handle_client(client_fd, client_address) < 0)
-        {
+        // if (handle_client(client_fd, client_address) < 0)
+        // {
+        //     perror("client");
+        //     exit(EXIT_FAILURE);
+        // }
+        if(handleRequest(client_fd) < 0){
             perror("client");
             exit(EXIT_FAILURE);
         }
-
+        
+        
         // Close the client socket after handling
-        close(client_fd);
+        // close(client_fd);
     }
 
     // Should_EXIT is true
