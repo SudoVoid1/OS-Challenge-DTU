@@ -205,8 +205,11 @@ int main(int argc, char *argv[])
     if (g_logf)
         fclose(g_logf);
 
+    // Free memory for threads when server shuts down
+    cleanUpThreads();
+
     // Debug
-    // printf("\nServer shutting down.\n");
+    printf("\nServer shutting down.\n");
 
     // Clean up resources and exit
     return EXIT_SUCCESS;

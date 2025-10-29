@@ -1,6 +1,8 @@
 #include "../include/threadPool.h"
 #include "../include/handleRequest.h"
 
+ThreadPool g_threadPool;
+
 void* workTask(void* arg) {
     while (1) {
         ThreadTask t = dequeueTask();
@@ -18,10 +20,19 @@ void createThreadPool() {
     long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
     if (num_cores < 1) num_cores = 1; // Fallback
 
-    pthread_t* workers = malloc(sizeof(pthread_t) * num_cores);
+    g_threadPool.num_workers = num_cores;
+    g_threadPool.workers = malloc(sizeof(pthread_t) * num_cores);
+
     for (long i = 0; i < num_cores; i++) {
-        pthread_create(&workers[i], NULL, workTask, NULL);
+        pthread_create(&g_threadPool.workers[i], NULL, workTask, NULL);
     }
 
     printf("Spawned %ld worker threads\n", num_cores);
+}
+void cleanUpThreads() {
+    for (long i = 0; i < g_threadPool.num_workers; i++) {
+        pthread_join(g_threadPool.workers[i], NULL);
+    }
+
+    free(g_threadPool.workers);
 }
