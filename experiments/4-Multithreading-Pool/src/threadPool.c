@@ -1,8 +1,8 @@
 #include "../include/threadPool.h"
 #include "../include/handleRequest.h"
 
-extern atomic_int shutdown_requested;
 ThreadPool g_threadPool;
+static volatile atomic_int shutdown_requested;
 
 void* workTask(void* arg) {
     while (!atomic_load(&shutdown_requested)) {
@@ -19,6 +19,7 @@ void* workTask(void* arg) {
 }
 
 void createThreadPool() {
+    shutdown_requested = 0;
     long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
     if (num_cores < 1) num_cores = 1; // Fallback
 
@@ -32,6 +33,7 @@ void createThreadPool() {
     printf("Spawned %ld worker threads\n", num_cores);
 }
 void cleanUpThreads() {
+    atomic_store(&shutdown_requested, 1);
     for (long i = 0; i < g_threadPool.num_workers; i++) {
         pthread_join(g_threadPool.workers[i], NULL);
     }

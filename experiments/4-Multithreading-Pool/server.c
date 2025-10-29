@@ -22,7 +22,7 @@
 
 // provided by Xefa
 #include "include/messages.h"
-static volatile atomic_int shutdown_requested = 0;
+
 static volatile sig_atomic_t should_exit = 0;
 // Global log file handle for request timing (opened in main)
 FILE *g_logf = NULL;
@@ -38,7 +38,6 @@ static void handle_exit(int signum)
 {
     (void)signum;    // voids the original signal, preventing it from killing the server immediately
     should_exit = 1; // instead changes the flag and allows the server to clean up
-    atomic_store(&shutdown_requested, 1);
 }
 
 /**
@@ -208,7 +207,7 @@ int main(int argc, char *argv[])
 
     // Free memory for threads when server shuts down
     cleanUpThreads();
-
+    
     // Debug
     printf("\nServer shutting down.\n");
 
