@@ -90,6 +90,12 @@ ThreadTask dequeueTask(){
     queue[0] = queue[--numOfTasksInQueue]; // Make 2nd highest priority the new highest
     heapifyDown(0); // Heapify down to ensure priority heap structure
 
+    if (numOfTasksInQueue == 0) {
+        atomic_store(&g_maxPriority, 0); // Reset maxPriority to 0
+    } else {
+        atomic_store(&g_maxPriority, queue[0].priority); // Take the top (max) value in the heap (the highest priority)
+    }
+
     pthread_mutex_unlock(&lock); // Unlock the queue so the threads can access it 
     return top;
 }
