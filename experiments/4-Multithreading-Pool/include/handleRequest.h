@@ -14,17 +14,6 @@ typedef struct{
     uint8_t requestBuff[PACKET_REQUEST_SIZE];
 } ClientRequestData;
 
-typedef struct {
-    uint8_t hash[32];
-    uint64_t current;
-    uint64_t end;
-    uint64_t chunk_size;
-    uint64_t answer;
-    int found;
-    int client_fd;
-    int active;
-    pthread_mutex_t lock;
-} BruteForceData;
 
 int handleRequest(int client_fd);
 
