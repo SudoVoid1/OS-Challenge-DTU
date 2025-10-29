@@ -1,10 +1,11 @@
 #include "../include/threadPool.h"
 #include "../include/handleRequest.h"
 
+extern atomic_int shutdown_requested;
 ThreadPool g_threadPool;
 
 void* workTask(void* arg) {
-    while (1) {
+    while (!atomic_load(&shutdown_requested)) {
         ThreadTask t = dequeueTask();
 
         if (higherPriorityExists(t.priority) && t.resumable) {
@@ -14,6 +15,7 @@ void* workTask(void* arg) {
 
         t.execute(t.data); 
     }
+    return NULL;
 }
 
 void createThreadPool() {
