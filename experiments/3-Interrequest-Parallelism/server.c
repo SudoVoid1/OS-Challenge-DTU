@@ -132,10 +132,10 @@ int main(int argc, char *argv[])
         // Open log file before starting to accept connections
         // This will be created in the server's working directory
         // If it already exists, it will be overwritten
-        g_logf = fopen("server.log", "w");
+        g_logf = fopen("server_baseline.log", "w");
 
         if (!g_logf)
-            perror("fopen(server.log)");
+            perror("fopen(server_baseline.log)");
         else
             fprintf(g_logf, "thread,priority,start_ns,end_ns,duration_ns,answer\n");
     }

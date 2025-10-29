@@ -8,3 +8,9 @@
 ../performance/*.csv
 
 **/server
+
+# Ignore compiled server binaries and object files
+# But leave logs and .c files unignored
+**/server_* 
+!**/server*.* 
+**/server*.o
