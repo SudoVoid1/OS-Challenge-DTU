@@ -1,5 +1,6 @@
 #include "../include/queue.h"
 #include <pthread.h>
+#include <stdatomic.h>
 
 static ThreadTask queue[QUEUE_SIZE];
 static int numOfTasksInQueue = 0;
@@ -7,9 +8,13 @@ static int numOfTasksInQueue = 0;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t taskReady = PTHREAD_COND_INITIALIZER;
 
+
+atomic_int g_maxPriority;
+
 void initQueue(){
     pthread_mutex_lock(&lock);
     numOfTasksInQueue = 0;
+    atomic_store(&g_maxPriority, 0);
     pthread_mutex_unlock(&lock);
 }
 
@@ -60,6 +65,11 @@ void enqueueTask(ThreadTask task){
         pthread_mutex_unlock(&lock); // Unlock queue for threads to access
         return; // Queue is full (shouldnt happen with current queue size)
     }else{
+        // Update max priority if the new task is higher
+        if (task.priority > atomic_load(&g_maxPriority)) {
+            atomic_store(&g_maxPriority, task.priority);
+        }
+
         queue[numOfTasksInQueue] = task; // Create a new entry at the bottom the heap
         heapifyUp(numOfTasksInQueue); // Heapify up to ensure priority heap structure (ie move the task up if its higher priority than parents)
         numOfTasksInQueue++; // Update the number of tasks 
@@ -85,16 +95,7 @@ ThreadTask dequeueTask(){
 }
 
 int higherPriorityExists(int currentPriority){
-    pthread_mutex_lock(&lock);  
-    int found = 0;
-    for (int i = 0; i < numOfTasksInQueue; i++){  // Search only through existing entries
-        if (queue[i].priority > currentPriority){
-            found = 1;
-            break;
-        }
-    }
-    pthread_mutex_unlock(&lock);
-    return found;
+    return atomic_load(&g_maxPriority) > currentPriority;
 }
 
 
