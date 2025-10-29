@@ -17,19 +17,23 @@ typedef struct
 // --- Thread Pool Structure ---
 typedef struct
 {
-    pthread_mutex_t lock;      // Mutex for queue access
-    pthread_cond_t notify_task;  // Condition variable to signal new task
+    pthread_mutex_t lock;       // Mutex for queue access
+    pthread_cond_t notify_task; // Condition variable to signal new task
+
+    // NEW: Condition variable to signal queue is NOT FULL
+    pthread_cond_t notify_non_full;
+
     pthread_cond_t notify_empty; // Condition variable to signal queue empty (for shutdown)
-    
-    pthread_t *threads;        // Array of worker threads
-    thread_task_t *queue;      // The task queue (circular buffer)
-    
-    int thread_count;          // Number of threads
-    int queue_size;            // Max size of the queue
-    int head;                  // Queue head index
-    int tail;                  // Queue tail index
-    int task_count;            // Current number of tasks in queue
-    int shutdown;              // Flag to signal pool shutdown
+
+    pthread_t *threads;   // Array of worker threads
+    thread_task_t *queue; // The task queue (circular buffer)
+
+    int thread_count; // Number of threads
+    int queue_size;   // Max size of the queue
+    int head;         // Queue head index
+    int tail;         // Queue tail index
+    int task_count;   // Current number of tasks in queue
+    int shutdown;     // Flag to signal pool shutdown
 } thread_pool_t;
 
 /**
@@ -45,7 +49,7 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size);
  * @param   pool        The thread pool.
  * @param   function    The function to execute.
  * @param   argument    The argument for the function.
- * @return  int         0 on success, -1 on error (e.g., pool is full or shutting down).
+ * @return  int         0 on success, -1 on error (e.g., pool is shutting down).
  */
 int thread_pool_add_task(thread_pool_t *pool, task_function_t function, void *argument);
 

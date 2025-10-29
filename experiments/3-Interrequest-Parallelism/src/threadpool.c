@@ -12,31 +12,49 @@ static void *thread_pool_worker(void *arg)
     while (1)
     {
         // --- Get a task from the queue ---
+        // Lock the queue mutex
         pthread_mutex_lock(&(pool->lock));
 
+        // Wait on the condition variable if the queue is empty
+        // -> We use a while loop for "spurious wakeups"
         while (pool->task_count == 0 && !pool->shutdown)
         {
+            // pthread_cond_wait atomically unlocks the mutex and waits
+            // When signaled, it re-acquires the mutex before returning
             pthread_cond_wait(&(pool->notify_task), &(pool->lock));
         }
 
+        // If shutdown is signaled and queue is empty, exit thread
         if (pool->shutdown && pool->task_count == 0)
         {
             break; // Exit loop
         }
 
+        // Get the next task from the circular buffer
         task.function = pool->queue[pool->head].function;
         task.argument = pool->queue[pool->head].argument;
         pool->head = (pool->head + 1) % pool->queue_size;
         pool->task_count--;
 
+        // --- MODIFIED ---
+        // Signal that the queue is no longer full
+        // This wakes up the main server thread if it's waiting
+        // in thread_pool_add_task()
+        pthread_cond_signal(&(pool->notify_non_full));
+
+        // Signal that the queue might be empty (for shutdown)
         pthread_cond_signal(&(pool->notify_empty));
+
+        // Unlock the mutex, other threads can now access the queue
         pthread_mutex_unlock(&(pool->lock));
 
         // --- Execute the task ---
+        // We run the task *outside* the critical section
         (task.function)(task.argument);
     }
 
-    pthread_mutex_unlock(&(pool->lock));
+    // Thread is exiting
+    pthread_mutex_unlock(&(pool->lock)); // Unlock in case we broke from shutdown
     pthread_exit(NULL);
 }
 
@@ -44,9 +62,6 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size)
 {
     thread_pool_t *pool;
 
-    // #################################################
-    // ###          FIXED LINE HERE                  ###
-    // #################################################
     // We only check queue_size, as thread_count = 0 is a valid
     // input that means "auto-detect".
     if (queue_size <= 0)
@@ -54,12 +69,9 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size)
         fprintf(stderr, "thread_pool_create: Invalid queue_size.\n");
         return NULL;
     }
-    // #################################################
-    // ###        END OF FIX                       ###
-    // #################################################
 
     // Get number of online processors if thread_count is 0
-    if (thread_count <= 0) // This check is correct
+    if (thread_count <= 0)
     {
         thread_count = (int)sysconf(_SC_NPROCESSORS_ONLN);
         if (thread_count <= 0)
@@ -87,6 +99,8 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size)
     if (pthread_mutex_init(&(pool->lock), NULL) != 0 ||
         pthread_cond_init(&(pool->notify_task), NULL) != 0 ||
         pthread_cond_init(&(pool->notify_empty), NULL) != 0 ||
+        // --- MODIFIED ---
+        pthread_cond_init(&(pool->notify_non_full), NULL) != 0 ||
         pool->threads == NULL || pool->queue == NULL)
     {
         goto err_free;
@@ -110,6 +124,11 @@ err_free:
         free(pool->threads);
     if (pool->queue)
         free(pool->queue);
+    // Destroy CVs that were initialized
+    pthread_mutex_destroy(&(pool->lock));
+    pthread_cond_destroy(&(pool->notify_task));
+    pthread_cond_destroy(&(pool->notify_empty));
+    pthread_cond_destroy(&(pool->notify_non_full));
     free(pool);
 err:
     perror("thread_pool_create");
@@ -125,17 +144,15 @@ int thread_pool_add_task(thread_pool_t *pool, task_function_t function, void *ar
 
     pthread_mutex_lock(&(pool->lock));
 
-    // Check if the queue is full
-    // -> In this implementation, we just drop the task
-    // -> A better one might wait on another CV (notify_non_full)
-    if (pool->task_count == pool->queue_size)
+    // --- MODIFIED ---
+    // Wait for space in the queue if it is full
+    while (pool->task_count == pool->queue_size && !pool->shutdown)
     {
-        fprintf(stderr, "Thread pool queue is full, dropping task.\n");
-        pthread_mutex_unlock(&(pool->lock));
-        return -1;
+        // Wait atomically (unlocks, waits, re-locks)
+        pthread_cond_wait(&(pool->notify_non_full), &(pool->lock));
     }
 
-    // Check if pool is shutting down
+    // Check if pool is shutting down (either before or after wait)
     if (pool->shutdown)
     {
         pthread_mutex_unlock(&(pool->lock));
@@ -148,7 +165,7 @@ int thread_pool_add_task(thread_pool_t *pool, task_function_t function, void *ar
     pool->tail = (pool->tail + 1) % pool->queue_size;
     pool->task_count++;
 
-    // Signal *one* waiting thread that there is a new task
+    // Signal *one* waiting worker thread that there is a new task
     pthread_cond_signal(&(pool->notify_task));
 
     pthread_mutex_unlock(&(pool->lock));
@@ -178,6 +195,10 @@ int thread_pool_destroy(thread_pool_t *pool)
     // Wake up all worker threads (so they can check the shutdown flag)
     pthread_cond_broadcast(&(pool->notify_task));
 
+    // --- MODIFIED ---
+    // Wake up the main thread if it's waiting in add_task
+    pthread_cond_broadcast(&(pool->notify_non_full));
+
     // Wait for all tasks to be completed
     while (pool->task_count > 0)
     {
@@ -201,6 +222,8 @@ int thread_pool_destroy(thread_pool_t *pool)
     pthread_mutex_destroy(&(pool->lock));
     pthread_cond_destroy(&(pool->notify_task));
     pthread_cond_destroy(&(pool->notify_empty));
+    // --- MODIFIED ---
+    pthread_cond_destroy(&(pool->notify_non_full));
 
     // Free the pool structure itself
     free(pool);
