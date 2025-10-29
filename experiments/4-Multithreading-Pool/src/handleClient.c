@@ -171,6 +171,17 @@ int handle_client(int client_fd, struct sockaddr_in client_address){
 	return 0; // success
 }
 
+/**
+ * @brief 	Handles a client request.
+ *
+ * This function receives a request from a queue, has a thread
+ * process it to find the preimage of a given hash using brute force,
+ * and sends the result back to the client.
+ * So the result is not returned by this function, but sent to the client instead.
+ *
+ * @param 	ClientRequestData 	A struct that holds the fd and request data a clients request
+ * @return 	void	
+ */
 void handleClientThreadTask(void *data){
 	ClientRequestData* d = (ClientRequestData*) data;
 	int client_fd = d->client_fd;
