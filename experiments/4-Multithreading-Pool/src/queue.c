@@ -1,6 +1,5 @@
 #include "../include/queue.h"
 #include <pthread.h>
-#include <sys/_pthread/_pthread_cond_t.h>
 
 static ThreadTask queue[QUEUE_SIZE];
 static int numOfTasksInQueue = 0;
