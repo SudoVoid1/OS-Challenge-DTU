@@ -47,7 +47,7 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
         }
     }
 
-    printf("Preimage not found in the given range.\n");
+    //printf("Preimage not found in the given range.\n");
     return 0; // not found
 }
 
@@ -65,7 +65,7 @@ void bruteForceCoordinator(void* data) {
         uint64_t chunk = bd->chunk_size;
         bd->current += chunk;
         pthread_mutex_unlock(&bd->lock);
-
+        printf("Helper thread=%lu processing chunk: fd=%d range=[%llu,%llu)", (unsigned long)pthread_self(), bd->client_fd, start, start + chunk);
         uint64_t answer = 0;
         int found = bruteforce_hash(start, start + chunk, bd->hash, &answer);
 
@@ -89,6 +89,8 @@ void bruteForceCoordinator(void* data) {
 void helpBruteForce(BruteForceData* bd) {
     pthread_mutex_lock(&bd->lock);
     if (bd->found || bd->current >= bd->end || !bd->active) {
+        printf("Coordinator exiting: fd=%d found=%d current=%llu end=%llu active=%d",
+                bd->client_fd, bd->found, bd->current, bd->end, bd->active);
         pthread_mutex_unlock(&bd->lock);
         return;
     }
@@ -102,6 +104,8 @@ void helpBruteForce(BruteForceData* bd) {
     int found = bruteforce_hash(start, start + chunk, bd->hash, &answer);
 
     if (found) {
+        printf("Coordinator found answer: fd=%d answer=%llu",
+                bd->client_fd, answer);
         pthread_mutex_lock(&bd->lock);
         bd->answer = answer;
         bd->found = 1;
