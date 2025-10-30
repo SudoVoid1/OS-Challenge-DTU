@@ -37,6 +37,7 @@ void cleanUpThreads() {
     pthread_cond_signal(&taskReady);
     for (long i = 0; i < g_threadPool.num_workers; i++) {
         pthread_join(g_threadPool.workers[i], NULL);
+        printf("Joining threads");
     }
 
     free(g_threadPool.workers);
