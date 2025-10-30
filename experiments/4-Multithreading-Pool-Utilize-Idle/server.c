@@ -25,7 +25,7 @@
 #include "include/messages.h"
 
 static volatile sig_atomic_t should_exit = 0;
-volatile sig_atomic_int shutdown_requested;
+volatile atomic_int shutdown_requested;
 // Global log file handle for request timing (opened in main)
 FILE *g_logf = NULL;
 
