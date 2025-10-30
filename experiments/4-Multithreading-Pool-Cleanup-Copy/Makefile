@@ -45,9 +45,9 @@ SRC_DIR = src
 OBJ_DIR = obj
 
 # Find all .c files in SRC_DIR
-SRC = $(wildcard $(SRC_DIR)/*.c) server.c
+SRC = $(wildcard $(SRC_DIR)/*.c)
 # Map each .c file to an .o file in OBJ_DIR
-OBJ = $(patsubst %.c,$(OBJ_DIR)/%.o,$(notdir $(SRC)))
+OBJ = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRC))
 
 all: $(OBJ_DIR) $(TARGET)
 
