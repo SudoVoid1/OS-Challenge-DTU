@@ -1,6 +1,7 @@
 #include "../include/messages.h"
 #include "../include/bruteforce.h"
 
+
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.
  *
