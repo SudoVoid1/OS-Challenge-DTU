@@ -103,7 +103,7 @@ void helpBruteForce(BruteForceData* bd) {
     }
     
     pthread_mutex_lock(&bd->lock);
-    if (bd->found || bd->current >= bd->end || !bd->active) {
+    if (atomic_load(&shutdown_requested) || bd->found || bd->current >= bd->end || !bd->active) {
         pthread_mutex_unlock(&bd->lock);
         return;
     }
