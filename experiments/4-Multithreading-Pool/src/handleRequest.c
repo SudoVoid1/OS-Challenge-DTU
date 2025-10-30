@@ -1,4 +1,7 @@
-#include "../include/handleRequest.h"
+#include "../include/handleRequest.h" // provides function prototype and ClientRequestData struct to store request
+#include "../include/queue.h" // provide queue functionality (like ThreadTask struct and enqueue)
+#include "../include/handleClient.h" // provides the handleClientThreadTask function
+#include "../include/utils.h" // provides send_n
 
 int handleRequest(int client_fd){
     // Read request from client

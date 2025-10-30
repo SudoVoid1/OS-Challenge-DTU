@@ -1,26 +1,15 @@
 
 // Own includes
-#include "../include/handleClient.h"
-#include "../include/messages.h"
-#include "../include/utils.h"
-#include "../include/bruteforce.h"
+#include "../include/handleClient.h" // prototypes for included functions
+#include "../include/messages.h" // provides be64toh and htobe64 
+#include "../include/utils.h" // provides sendN and recvN
+#include "../include/bruteforce.h" // provides bruteforceHash function
 #include "../include/requestPacket.h" // struct for the request packet
-#include "../include/handleRequest.h"
-// Timing and logging utilities
-#include "../include/timelog.h"
+#include "../include/handleRequest.h" // struct for ClientRequestData
+#include "../include/timelog.h" // timing and logging utilities
+
 // Global log file handle (opened in main)
 extern FILE *g_logf;
-
-// Arpa/inet.h is needed for inet_ntop
-#include <arpa/inet.h>
-
-// Standard library includes
-#include <stdio.h>
-#include <string.h>
-#include <sys/types.h>
-
-// For sockaddr_in
-#include <unistd.h>
 
 /**
  * @brief 	Handle a client request.
@@ -37,7 +26,7 @@ extern FILE *g_logf;
  * @retval 	-1 				on failure to read the request or if the request is incomplete
  * @retval 	-2 				on failure to send the response or if the response is incomplete
  */
-int handle_client(int client_fd, struct sockaddr_in client_address){
+int handleClient(int client_fd, struct sockaddr_in client_address){
 	// Store client ip in string of length INET_ADDRSTRLEN
 	// 		-> INET_ADDRSTRLEN is defined in <netinet/in.h> and is 16 bytes
 	// 		-> Enough to hold an IPv4 address in dotted-decimal notation plus null terminator
@@ -127,7 +116,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address){
 	// 		-> if not found, 'answer' remains 0
 	// Measure request handling time around the compute-heavy section
 	uint64_t t_start = now_ns();
-	int found = bruteforce_hash(start, end, req.hash_be, &answer);
+	int found = bruteforceHash(start, end, req.hash_be, &answer);
 	uint64_t t_end = now_ns();
 
 	// Log: thread id, priority, start_ns, end_ns, duration, answer
@@ -223,7 +212,7 @@ void handleClientThreadTask(void *data){
 	// 		-> if not found, 'answer' remains 0
 	// Measure request handling time around the compute-heavy section
 	uint64_t t_start = now_ns();
-	int found = bruteforce_hash(start, end, req.hash_be, &answer);
+	int found = bruteforceHash(start, end, req.hash_be, &answer);
 	uint64_t t_end = now_ns();
 
 	// Log: thread id, priority, start_ns, end_ns, duration, answer

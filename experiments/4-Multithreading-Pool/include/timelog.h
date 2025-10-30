@@ -1,10 +1,7 @@
 #ifndef TIME_LOG_H
 #define TIME_LOG_H
-#include <stdint.h>
-#include <time.h>
-#include <unistd.h>
-#include <stdio.h>
-#include <pthread.h>
+
+#include "common.h"
 
 static inline uint64_t now_ns(void) {
     struct timespec t;

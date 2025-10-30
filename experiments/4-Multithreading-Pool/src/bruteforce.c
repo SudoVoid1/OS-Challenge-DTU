@@ -1,9 +1,6 @@
-#include <stdint.h>
-#include <stdio.h>
-#include <string.h>
-#include <inttypes.h>
 #include "../include/messages.h"
 #include "../include/bruteforce.h"
+
 
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.
@@ -16,7 +13,7 @@
  * @retval  1                   Found a matching preimage, stored in out_value.
  * @retval  0                   No matching preimage found in the given range.
  */
-int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACKET_HASH_SIZE], uint64_t *out_value)
+int bruteforceHash(uint64_t start, uint64_t end, const uint8_t target_hash[PACKET_HASH_SIZE], uint64_t *out_value)
 {
     // Loop from start to end (not inclusive)
     for (uint64_t i = start; i < end; i++)

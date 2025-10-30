@@ -1,11 +1,7 @@
 #ifndef THREADPOOL_H
 #define THREADPOOL_H
 
-#include <pthread.h>
-#include <unistd.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <stdatomic.h>
+#include "common.h"
 
 
 #define NUM_CORES_DEFAULT = 1
@@ -15,11 +11,8 @@ typedef struct {
     long num_workers;
 } ThreadPool;
 
-
 void* work(void* a);
-
 void createThreadPool();
-
 void cleanUpThreads();
 
 #endif

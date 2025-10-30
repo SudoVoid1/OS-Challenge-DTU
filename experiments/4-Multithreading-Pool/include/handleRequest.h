@@ -1,13 +1,8 @@
 #ifndef HANDLEREQUEST_H
 #define HANDLEREQUEST_H
 
-#include "../include/queue.h"
-#include "../include/handleClient.h"
-#include "../include/utils.h"
-#include "../include/messages.h"
-#include <stdlib.h>
-#include <string.h>
-#include <unistd.h>
+#include "requestPacket.h"
+#include "common.h"
 
 typedef struct{
     int client_fd;

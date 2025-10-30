@@ -1,9 +1,7 @@
 #ifndef QUEUE_H
 #define QUEUE_H
 
-#include <pthread.h>
-#include <stdlib.h>
-#include <string.h>
+#include "common.h"
 
 #define QUEUE_SIZE 1024
 
