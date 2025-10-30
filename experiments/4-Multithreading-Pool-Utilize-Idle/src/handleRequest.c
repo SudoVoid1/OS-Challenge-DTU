@@ -22,7 +22,7 @@ int handleRequest(int client_fd){
     ThreadTask task = {
         .type = CLIENT_TASK,
         .priority = priority,
-        .execute = handleClientThreadTask,
+        .execute = handleClientThreadTasks,
         .data =requestData,
         .resumable = 0
     };
