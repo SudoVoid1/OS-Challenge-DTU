@@ -4,6 +4,14 @@
 ThreadPool g_threadPool;
 static volatile atomic_int shutdown_requested;
 
+/**
+ * @brief   
+ *
+ * @param   void* arg           xyz    
+ * @return  void*               Status of the function
+ * @retval                      Failed to get all the data in the clients request
+ 
+ */
 void* workTask(void* arg) {
     while (!atomic_load(&shutdown_requested)) {
         ThreadTask t = dequeueTask();
@@ -18,20 +26,40 @@ void* workTask(void* arg) {
     return NULL;
 }
 
+/**
+ * @brief  Creates a thread pool for the server to use based on the amount of available processors.
+ *  
+ * @return  void            
+ */
 void createThreadPool() {
     shutdown_requested = 0;
-    long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
-    if (num_cores < 1) num_cores = 1; // Fallback
+    long num_cores = sysconf(_SC_NPROCESSORS_ONLN); // Gets the amount of CPU cores available to use
+    if (num_cores < 1) num_cores = 1; // Fallback to 1 if error
 
+    // Allocates the correspondiong amount of threads
     g_threadPool.num_workers = num_cores;
     g_threadPool.workers = malloc(sizeof(pthread_t) * num_cores);
 
     for (long i = 0; i < num_cores; i++) {
+        //Creates the threads with the thread routine define in workTask.
+        /*
+            pthread_create takes 
+                - A pointer to a pthread_t variable to store the thread id (allocated above with malloc)
+                - Thread attributes (none in this case)
+                - A function pointer to a thread routine
+                - Thread arguments (could eventually pass a shared cache or somthing)
+        */
         pthread_create(&g_threadPool.workers[i], NULL, workTask, NULL);
     }
 
     printf("Spawned %ld worker threads\n", num_cores);
 }
+
+/**
+ * @brief  Signals to the threads to shutdown and then join them all to be free'd
+ *  
+ * @return  void            
+ */
 void cleanUpThreads() {
     atomic_store(&shutdown_requested, 1);
     for (long i = 0; i < g_threadPool.num_workers; i++) {
