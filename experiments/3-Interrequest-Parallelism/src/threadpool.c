@@ -3,6 +3,9 @@
 #include <stdio.h>
 #include <unistd.h> // for sysconf
 
+// Include timelog for thread_log_cleanup
+#include "timelog.h"
+
 // This is the main function for all worker threads
 static void *thread_pool_worker(void *arg)
 {
@@ -57,11 +60,6 @@ static void *thread_pool_worker(void *arg)
         pool->head = (pool->head + 1) % pool->queue_size;
         pool->task_count--;
 
-        printf("=============================================\n");
-
-        printf("Worker thread %lu fetched task %p, remaining tasks: %d\n",
-               pthread_self(), task.function, pool->task_count);
-
         // Signal that the queue is no longer full
         // This wakes up the main server thread if it's waiting
         // in thread_pool_add_task()
@@ -73,8 +71,6 @@ static void *thread_pool_worker(void *arg)
         // Unlock the mutex, other threads can now access the queue
         pthread_mutex_unlock(&(pool->lock));
 
-        printf("Worker thread %lu executing task %p\n", pthread_self(), task.argument);
-
         // --- Execute the task ---
         // We run the task *outside* the critical section
         (task.function)(task.argument);
@@ -82,6 +78,12 @@ static void *thread_pool_worker(void *arg)
 
     // Thread is exiting
     pthread_mutex_unlock(&(pool->lock)); // Unlock in case we broke from shutdown
+
+    // CRITICAL: Save thread-local log data to heap before thread exits!
+#ifdef _REENTRANT
+    thread_log_cleanup();
+#endif
+
     pthread_exit(NULL);
 }
 
@@ -93,7 +95,6 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size)
     // input that means "auto-detect".
     if (queue_size <= 0)
     {
-        fprintf(stderr, "thread_pool_create: Invalid queue_size.\n");
         return NULL;
     }
 
@@ -103,7 +104,6 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size)
         thread_count = (int)sysconf(_SC_NPROCESSORS_ONLN);
         if (thread_count <= 0)
             thread_count = 4; // Default fallback
-        printf("Thread pool auto-detected %d threads.\n", thread_count);
     }
 
     // Allocate the pool structure

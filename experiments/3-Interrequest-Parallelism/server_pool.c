@@ -114,7 +114,6 @@ int main(int argc, char *argv[])
     pool = thread_pool_create(0, 1024);
     if (pool == NULL)
     {
-        fprintf(stderr, "Failed to create thread pool.\n");
         close(server_socket_fd);
         exit(EXIT_FAILURE);
     }
