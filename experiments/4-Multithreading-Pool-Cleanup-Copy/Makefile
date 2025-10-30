@@ -23,31 +23,31 @@
 #################################
 
 # C compiler
-CC      = gcc 
+CC = gcc 
 # flags: Warn-All, optimization O2, ...
-CFLAGS  = -Wall -Wno-implicit-function-declaration -O3
+CFLAGS = -Wall -Wno-implicit-function-declaration -O3
 # Project headers
-CFLAGS  += -Iinclude
+CFLAGS += -Iinclude
 
 # Use pkg-config to get OpenSSL flags
 # -> $(shell...) executes a command in the system's shell and captures its standard output
 # -> the standard error stream is sent to /dev/null (discarded) with '2>/dev/null'
-CFLAGS  += $(shell pkg-config --cflags openssl 2>/dev/null)
+CFLAGS += $(shell pkg-config --cflags openssl 2>/dev/null)
 LDFLAGS += $(shell pkg-config --libs openssl 2>/dev/null)
 LDFLAGS += -lssl -lcrypto
 # Enable pthreads in a portable way (macOS/Linux)
-CFLAGS  += -pthread
+CFLAGS += -pthread
 LDFLAGS += -pthread
 
 
-TARGET  = server
+TARGET = server
 SRC_DIR = src
 OBJ_DIR = obj
 
 # Find all .c files in SRC_DIR
-SRC     = $(wildcard $(SRC_DIR)/*.c)
+SRC = $(wildcard $(SRC_DIR)/*.c) server.c
 # Map each .c file to an .o file in OBJ_DIR
-OBJ     = $(patsubst $(SRC_DIR)/%.c,$(OBJ_DIR)/%.o,$(SRC))
+OBJ = $(patsubst %.c,$(OBJ_DIR)/%.o,$(notdir $(SRC)))
 
 all: $(OBJ_DIR) $(TARGET)
 
