@@ -23,14 +23,14 @@ void createThreadPool() {
     long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
     if (num_cores < 1) num_cores = 1; // Fallback
 
-    g_threadPool.num_workers = num_cores;
+    g_threadPool.num_workers = num_cores-1;
     g_threadPool.workers = malloc(sizeof(pthread_t) * num_cores);
 
-    for (long i = 0; i < num_cores; i++) {
+    for (long i = 0; i < num_cores-1; i++) {
         pthread_create(&g_threadPool.workers[i], NULL, workTask, NULL);
     }
 
-    printf("Spawned %ld worker threads\n", num_cores);
+    printf("Spawned %ld worker threads\n", num_cores-1);
 }
 void cleanUpThreads() {
     atomic_store(&shutdown_requested, 1);
