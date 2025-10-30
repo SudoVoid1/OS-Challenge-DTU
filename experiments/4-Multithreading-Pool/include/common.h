@@ -10,7 +10,7 @@
 #include <signal.h>
 #include <errno.h>
 #include <unistd.h>
-
+#include <inttypes.h>
 // Threading and atomics
 #include <pthread.h>
 #include <stdatomic.h>

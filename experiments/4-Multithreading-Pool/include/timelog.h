@@ -12,9 +12,9 @@ static inline uint64_t now_ns(void) {
 static inline void log_request(FILE *logf, uint64_t answer, uint8_t p,
                                uint64_t start_ns, uint64_t end_ns) {
     if (!logf) return;
-    fprintf(logf, "%lu,%u,%llu,%llu,%llu,%llu\n",
-            (unsigned long)pthread_self(), p, start_ns, end_ns,
-            end_ns - start_ns, answer);
+    fprintf(logf, "%lu,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
+                (unsigned long)pthread_self(), p, start_ns, end_ns,
+                end_ns - start_ns, answer);
     fflush(logf);
 }
 #endif
