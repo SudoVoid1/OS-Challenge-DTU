@@ -102,6 +102,13 @@ def run_numerical_analysis(df):
     print("                      NUMERICAL ANALYSIS")
     print("="*80)
 
+    # Calculate total execution time for each model
+    def calculate_total_time(group):
+        return group['end_time_s'].max() - group['start_time_s'].min()
+
+    total_time = df.groupby('model', group_keys=False).apply(
+        calculate_total_time, include_groups=False)
+
     # Calculate latency statistics
     # Use 'duration_ms' for human-readable latency stats
     latency_summary = df.groupby('model')['duration_ms'].describe(
@@ -124,11 +131,36 @@ def run_numerical_analysis(df):
     throughput = df.groupby('model', group_keys=False).apply(
         calculate_throughput, include_groups=False)
 
+    # Calculate total number of requests
+    request_count = df.groupby('model').size()
+
     # Combine stats into one summary table
     summary_table = latency_summary
+    summary_table['total_time_s'] = total_time
+    summary_table['total_requests'] = request_count
     summary_table['throughput_rps'] = throughput
 
+    # Reorder columns for better readability
+    column_order = ['count', 'total_time_s', 'total_requests', 'throughput_rps',
+                    'mean', 'median_ms', '90%', '95%', '99%', 'std', 'min', 'max']
+    summary_table = summary_table[[
+        col for col in column_order if col in summary_table.columns]]
+
+    print("\n--- Overall Performance Metrics ---")
     print(summary_table.to_markdown(floatfmt=".2f"))
+
+    # Print speedup analysis
+    print("\n--- Speedup Analysis (vs Baseline) ---")
+    if 'baseline' in total_time.index:
+        baseline_time = total_time['baseline']
+        for model in total_time.index:
+            if model != 'baseline':
+                speedup = baseline_time / total_time[model]
+                print(
+                    f"  {model:20s}: {speedup:.2f}x speedup ({total_time[model]:.2f}s vs {baseline_time:.2f}s)")
+    else:
+        print("  (baseline not found, skipping speedup analysis)")
+
     print("\n")
 
 
@@ -234,6 +266,65 @@ def plot_active_workers(df, output_path):
     print("  > Saved 5_active_workers_over_time.png")
 
 
+def plot_total_execution_time(df, output_path):
+    """
+    Generates a bar chart comparing total execution time across models.
+    """
+    print("  > Generating 6_total_execution_time.png...")
+
+    # Calculate total time for each model
+    def calculate_total_time(group):
+        return group['end_time_s'].max() - group['start_time_s'].min()
+
+    total_time = df.groupby('model', group_keys=False).apply(
+        calculate_total_time, include_groups=False)
+
+    # Create DataFrame for plotting
+    plot_df = pd.DataFrame({
+        'model': total_time.index,
+        'total_time_s': total_time.values
+    })
+
+    # Sort by time (fastest first)
+    plot_df = plot_df.sort_values('total_time_s')
+
+    # Create bar chart
+    plt.figure(figsize=(10, 6))
+    bars = plt.bar(plot_df['model'], plot_df['total_time_s'],
+                   color=['#2ecc71', '#3498db', '#e74c3c'])
+
+    # Add value labels on top of bars
+    for bar in bars:
+        height = bar.get_height()
+        plt.text(bar.get_x() + bar.get_width()/2., height,
+                 f'{height:.2f}s',
+                 ha='center', va='bottom', fontsize=12, fontweight='bold')
+
+    # Add speedup annotations if baseline exists
+    if 'baseline' in plot_df['model'].values:
+        baseline_time = plot_df[plot_df['model'] ==
+                                'baseline']['total_time_s'].values[0]
+        for idx, row in plot_df.iterrows():
+            if row['model'] != 'baseline':
+                speedup = baseline_time / row['total_time_s']
+                plt.text(row['model'], row['total_time_s'] / 2,
+                         f'{speedup:.2f}x\nfaster',
+                         ha='center', va='center',
+                         fontsize=11, fontweight='bold',
+                         color='white',
+                         bbox=dict(boxstyle='round', facecolor='black', alpha=0.7))
+
+    plt.title('Total Execution Time Comparison',
+              fontsize=16, fontweight='bold')
+    plt.xlabel('Server Model', fontsize=12)
+    plt.ylabel('Total Time (seconds)', fontsize=12)
+    plt.grid(axis='y', alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(output_path)
+    plt.close()
+    print("  > Saved 6_total_execution_time.png")
+
+
 def create_graphs(df, output_dir):
     """
     Generates and saves all performance graphs.
@@ -318,6 +409,9 @@ def create_graphs(df, output_dir):
 
     # --- 5. NEW: Active Workers Over Time ---
     plot_active_workers(df, output_dir / '5_active_workers_over_time.png')
+
+    # --- 6. NEW: Total Execution Time Bar Chart ---
+    plot_total_execution_time(df, output_dir / '6_total_execution_time.png')
 
 
 def main():
