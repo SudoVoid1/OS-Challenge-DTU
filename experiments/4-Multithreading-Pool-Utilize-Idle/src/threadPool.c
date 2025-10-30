@@ -1,6 +1,6 @@
 #include "../include/threadPool.h"
 #include "../include/handleRequest.h"
-#include "../include/signal.h"
+#include "../include/signals.h"
 
 ThreadPool g_threadPool;
 static pthread_cond_t taskReady = PTHREAD_COND_INITIALIZER;

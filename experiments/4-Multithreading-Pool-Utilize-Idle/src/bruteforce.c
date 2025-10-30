@@ -5,7 +5,7 @@
 #include <inttypes.h>
 #include "../include/messages.h"
 #include "../include/bruteforce.h"
-#include "../include/signal.h"
+#include "../include/signals.h"
 
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.
