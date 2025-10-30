@@ -8,9 +8,16 @@ static int numOfTasksInQueue = 0;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t taskReady = PTHREAD_COND_INITIALIZER;
 
-
+// A atomic value to store the maxPriority task in the queue (the top node's priority)
+// Used to signal to threads to switch to higher priority task
 atomic_int g_maxPriority;
 
+/**
+ * @brief   Initalizes the queue capacity and max priority
+ *
+ * @return  void                
+
+ */
 void initQueue(){
     pthread_mutex_lock(&lock);
     numOfTasksInQueue = 0;
@@ -18,7 +25,13 @@ void initQueue(){
     pthread_mutex_unlock(&lock);
 }
 
-
+/**
+ * @brief   A helper function for heapifyUp/Down that swaps the position of two tasks on the heap. 
+ *
+ * @param   ThreadTask* a        A pointer to a task on the heap (a node), see queue.h for struct infomation.
+ * @param   ThreadTask* b        A pointer to a task on the heap (a node), see queue.h for struct infomation.
+ * @return  void                 
+ */
 static void swap(ThreadTask* a, ThreadTask* b) {
     ThreadTask temp = *a;
     *a = *b;
@@ -26,18 +39,30 @@ static void swap(ThreadTask* a, ThreadTask* b) {
     return;
 }
 
+/**
+ * @brief   A helper function for enqueue that ensures the max-heap structure is preserved when adding a new task. 
+ *
+ * @param   int     The index of the node being inserted (usually will be the last slot)
+ * @return  void                 
+ */
 static void heapifyUp(int index){
     while (index > 0) {
         int parent = (index - 1) / 2; // Get parent of the node (ThreadTask)
-        if (queue[index].priority > queue[parent].priority) { // Compare the parent to the child 
+        if (queue[index].priority > queue[parent].priority) { // Compare the parent's priority to the child 
             swap(&queue[index], &queue[parent]); // Swap on higher priority
-            index = parent;
+            index = parent; // continue up the heap
         } else {
             break; // The heap structure is preserved, so exit
         }
     }
 }
 
+/**
+ * @brief   A helper function for dequeue that ensures the max-heap structure is preserved when removed the max priority task. 
+ *
+ * @param   int     The index of the node being extracted (usually will be 0 or the top node)
+ * @return  void                 
+ */
 static void heapifyDown(int index){
     while (1) {
         int leftChild = 2 * index + 1;
@@ -59,6 +84,13 @@ static void heapifyDown(int index){
     }
 }
 
+/**
+ * @brief   Function to enqueue new tasks to the heap, by first locking the heap (to prevent race conditions) and then by calling
+ *          heapifyUp from the newly inserted task at the bottom of the heap.
+ *
+ * @param   ThreadTask     The new task to add to the heap.
+ * @return  void                 
+ */
 void enqueueTask(ThreadTask task){
     pthread_mutex_lock(&lock);
     if(numOfTasksInQueue >= QUEUE_SIZE){
@@ -80,6 +112,12 @@ void enqueueTask(ThreadTask task){
     
 }
 
+/**
+ * @brief   Function to dequeue new tasks from the heap, by first locking the heap (to prevent race conditions), extracting the top (max priority),
+ *          and then by calling heapifyDown from new max.
+ *
+ * @return  ThreadTask  The task with the highest priority (top of the heap)               
+ */
 ThreadTask dequeueTask(){
     pthread_mutex_lock(&lock); // Lock queue to prevent race conditions (ie only this thread can access the queue's data) 
     while(numOfTasksInQueue == 0){
