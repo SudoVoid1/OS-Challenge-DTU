@@ -5,7 +5,6 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdatomic.h>
 
 
 #define NUM_CORES_DEFAULT = 1

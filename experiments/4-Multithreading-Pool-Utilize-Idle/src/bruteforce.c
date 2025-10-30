@@ -1,9 +1,11 @@
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <inttypes.h>
 #include "../include/messages.h"
 #include "../include/bruteforce.h"
+#include "../include/signal.h"
 
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.
@@ -55,6 +57,13 @@ void bruteForceCoordinator(void* data) {
     BruteForceData* bd = (BruteForceData*)data;
 
     while (1) {
+
+        if (atomic_load(&shutdown_requested)) {
+            printf("Coordinator thread=%lu exiting due to shutdown\n", (unsigned long)pthread_self());
+            break;
+        }
+
+
         pthread_mutex_lock(&bd->lock);
         if (bd->found || bd->current >= bd->end || !bd->active) {
             pthread_mutex_unlock(&bd->lock);
@@ -87,6 +96,12 @@ void bruteForceCoordinator(void* data) {
     }
 }
 void helpBruteForce(BruteForceData* bd) {
+
+    if (atomic_load(&shutdown_requested)) {
+        printf("Helper thread=%lu exiting due to shutdown\n", (unsigned long)pthread_self());
+        return;
+    }
+    
     pthread_mutex_lock(&bd->lock);
     if (bd->found || bd->current >= bd->end || !bd->active) {
         pthread_mutex_unlock(&bd->lock);

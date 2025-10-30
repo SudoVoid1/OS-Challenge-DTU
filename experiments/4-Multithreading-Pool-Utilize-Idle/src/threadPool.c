@@ -1,8 +1,9 @@
 #include "../include/threadPool.h"
 #include "../include/handleRequest.h"
+#include "../include/signal.h"
 
 ThreadPool g_threadPool;
-static volatile atomic_int shutdown_requested;
+static pthread_cond_t taskReady = PTHREAD_COND_INITIALIZER;
 
 void* workTask(void* arg) {
     while (!atomic_load(&shutdown_requested)) {
@@ -19,7 +20,6 @@ void* workTask(void* arg) {
 }
 
 void createThreadPool() {
-    shutdown_requested = 0;
     long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
     if (num_cores < 1) num_cores = 1; // Fallback
 
@@ -34,6 +34,7 @@ void createThreadPool() {
 }
 void cleanUpThreads() {
     atomic_store(&shutdown_requested, 1);
+    pthread_cond_signal(&taskReady);
     for (long i = 0; i < g_threadPool.num_workers; i++) {
         pthread_join(g_threadPool.workers[i], NULL);
     }

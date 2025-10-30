@@ -7,6 +7,7 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <stdatomic.h>
 
 // POSIX standard functions
 #include <unistd.h>
@@ -24,6 +25,7 @@
 #include "include/messages.h"
 
 static volatile sig_atomic_t should_exit = 0;
+volatile atomic_int shutdown_requested;
 // Global log file handle for request timing (opened in main)
 FILE *g_logf = NULL;
 
@@ -147,6 +149,7 @@ int main(int argc, char *argv[])
 
     // Initializes the thread pool
     createThreadPool();
+    shutdown_requested = 0;
 
     // Create the listening socket and
     // bind it to the argument (or default) port.
