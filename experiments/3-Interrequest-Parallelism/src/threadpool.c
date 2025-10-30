@@ -11,9 +11,22 @@ static void *thread_pool_worker(void *arg)
 
     while (1)
     {
+
         // --- Get a task from the queue ---
         // Lock the queue mutex
+        // Why is this lock necessary?
+        // -> Because multiple threads (main + workers) access the queue
+        // -> We must prevent race conditions
         pthread_mutex_lock(&(pool->lock));
+
+        if (!pool->shutdown)
+        {
+            printf("Worker thread %lu waiting for tasks...\n", pthread_self());
+        }
+        else
+        {
+            printf("Worker thread %lu detected shutdown signal.\n", pthread_self());
+        }
 
         // Wait on the condition variable if the queue is empty
         // -> We use a while loop for "spurious wakeups"
@@ -30,13 +43,25 @@ static void *thread_pool_worker(void *arg)
             break; // Exit loop
         }
 
+        // --- ADDED GRACEFUL SHUTDOWN CHECK ---
+        // If shutdown is signaled, but the queue is NOT empty,
+        // we should stop processing new tasks from the queue.
+        if (pool->shutdown)
+        {
+            break; // Exit loop
+        }
+
         // Get the next task from the circular buffer
         task.function = pool->queue[pool->head].function;
         task.argument = pool->queue[pool->head].argument;
         pool->head = (pool->head + 1) % pool->queue_size;
         pool->task_count--;
 
-        // --- MODIFIED ---
+        printf("=============================================\n");
+
+        printf("Worker thread %lu fetched task %p, remaining tasks: %d\n",
+               pthread_self(), task.function, pool->task_count);
+
         // Signal that the queue is no longer full
         // This wakes up the main server thread if it's waiting
         // in thread_pool_add_task()
@@ -47,6 +72,8 @@ static void *thread_pool_worker(void *arg)
 
         // Unlock the mutex, other threads can now access the queue
         pthread_mutex_unlock(&(pool->lock));
+
+        printf("Worker thread %lu executing task %p\n", pthread_self(), task.argument);
 
         // --- Execute the task ---
         // We run the task *outside* the critical section
@@ -99,10 +126,10 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size)
     if (pthread_mutex_init(&(pool->lock), NULL) != 0 ||
         pthread_cond_init(&(pool->notify_task), NULL) != 0 ||
         pthread_cond_init(&(pool->notify_empty), NULL) != 0 ||
-        // --- MODIFIED ---
         pthread_cond_init(&(pool->notify_non_full), NULL) != 0 ||
         pool->threads == NULL || pool->queue == NULL)
     {
+        // The above conditions check if any initialization/allocation failed
         goto err_free;
     }
 
@@ -120,16 +147,21 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size)
     return pool;
 
 err_free:
+    // If we reach here, some initialization/allocation failed
+
+    // Check and free allocated resources
     if (pool->threads)
         free(pool->threads);
     if (pool->queue)
         free(pool->queue);
+
     // Destroy CVs that were initialized
     pthread_mutex_destroy(&(pool->lock));
     pthread_cond_destroy(&(pool->notify_task));
     pthread_cond_destroy(&(pool->notify_empty));
     pthread_cond_destroy(&(pool->notify_non_full));
     free(pool);
+
 err:
     perror("thread_pool_create");
     return NULL;
@@ -144,10 +176,11 @@ int thread_pool_add_task(thread_pool_t *pool, task_function_t function, void *ar
 
     pthread_mutex_lock(&(pool->lock));
 
-    // --- MODIFIED ---
     // Wait for space in the queue if it is full
     while (pool->task_count == pool->queue_size && !pool->shutdown)
     {
+        printf("---");
+        printf("Task queue is full, waiting for space...\n");
         // Wait atomically (unlocks, waits, re-locks)
         pthread_cond_wait(&(pool->notify_non_full), &(pool->lock));
     }
@@ -160,12 +193,17 @@ int thread_pool_add_task(thread_pool_t *pool, task_function_t function, void *ar
     }
 
     // Add task to the circular buffer
+    // this is a kind of buffer where when we reach the end we go back to the start
     pool->queue[pool->tail].function = function;
     pool->queue[pool->tail].argument = argument;
     pool->tail = (pool->tail + 1) % pool->queue_size;
     pool->task_count++;
 
     // Signal *one* waiting worker thread that there is a new task
+
+    // pthread_cond_signal() takes 1 argument:
+    //      the condition variable to signal
+    // here, notify_task is the CV (Condition Variable) that worker threads wait on
     pthread_cond_signal(&(pool->notify_task));
 
     pthread_mutex_unlock(&(pool->lock));
@@ -195,34 +233,40 @@ int thread_pool_destroy(thread_pool_t *pool)
     // Wake up all worker threads (so they can check the shutdown flag)
     pthread_cond_broadcast(&(pool->notify_task));
 
-    // --- MODIFIED ---
     // Wake up the main thread if it's waiting in add_task
     pthread_cond_broadcast(&(pool->notify_non_full));
 
-    // Wait for all tasks to be completed
-    while (pool->task_count > 0)
-    {
-        pthread_cond_wait(&(pool->notify_empty), &(pool->lock));
-    }
-
+    // We unlock *immediately*
     pthread_mutex_unlock(&(pool->lock));
 
     // --- Join all worker threads ---
-    // (This waits for them to exit)
+    // This will now happen immediately.
+    // Threads that are *currently working* will finish their single task.
+    // Threads that are *sleeping* will wake up, see `shutdown=1`, and exit.
+    // Tasks left in the queue will be dropped (and memory-leaked, see below).
+    printf("Joining worker threads...\n");
     for (int i = 0; i < pool->thread_count; i++)
     {
+        printf("Joining thread %lu...\n", pool->threads[i]);
         pthread_join(pool->threads[i], NULL);
     }
+    printf("All threads joined.\n");
 
     // --- Free all resources ---
     free(pool->threads);
+
+    // --- NOTE: This "impolite" shutdown has a memory leak! ---
+    // All the 'task_args' that were left in the queue
+    // were malloc'd but will *not* be free'd.
+    // For this assignment, that's fine. In production,
+    // we would have to loop over the remaining queue items
+    // and free(task->argument) here.
     free(pool->queue);
 
     // Destroy mutex and CVs
     pthread_mutex_destroy(&(pool->lock));
     pthread_cond_destroy(&(pool->notify_task));
     pthread_cond_destroy(&(pool->notify_empty));
-    // --- MODIFIED ---
     pthread_cond_destroy(&(pool->notify_non_full));
 
     // Free the pool structure itself

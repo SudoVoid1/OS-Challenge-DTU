@@ -150,7 +150,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address)
 	//		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
 	//		-> it returns the number of bytes sent, or -1 on error
 	ssize_t sent = send_n(client_fd, &answer_be, PACKET_RESPONSE_SIZE);
-	
+
 	// Number of bytes sent is not correct
 	if (sent != PACKET_RESPONSE_SIZE)
 	{
