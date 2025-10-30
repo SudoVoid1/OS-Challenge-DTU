@@ -1,11 +1,11 @@
 // Headers created by us
-#include "include/handleRequest.h"
-#include "include/queue.h"
-#include "include/socketSetup.h"
-#include "include/threadPool.h"
+#include "../include/handleRequest.h"
+#include "../include/queue.h"
+#include "../include/socketSetup.h"
+#include "../include/threadPool.h"
 
 // provided by Xefa
-#include "include/messages.h"
+#include "../include/messages.h"
 
 static volatile sig_atomic_t should_exit = 0;
 // Global log file handle for request timing (opened in main)
