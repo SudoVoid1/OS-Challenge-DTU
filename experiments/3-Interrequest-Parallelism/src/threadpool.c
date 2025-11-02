@@ -24,11 +24,11 @@ static void *thread_pool_worker(void *arg)
 
         if (!pool->shutdown)
         {
-            printf("Worker thread %lu waiting for tasks...\n", pthread_self());
+            // printf("Worker thread %lu waiting for tasks...\n", pthread_self());
         }
         else
         {
-            printf("Worker thread %lu detected shutdown signal.\n", pthread_self());
+            // printf("Worker thread %lu detected shutdown signal.\n", pthread_self());
         }
 
         // Wait on the condition variable if the queue is empty
@@ -179,8 +179,8 @@ int thread_pool_add_task(thread_pool_t *pool, task_function_t function, void *ar
     // Wait for space in the queue if it is full
     while (pool->task_count == pool->queue_size && !pool->shutdown)
     {
-        printf("---");
-        printf("Task queue is full, waiting for space...\n");
+        // printf("---");
+        // printf("Task queue is full, waiting for space...\n");
         // Wait atomically (unlocks, waits, re-locks)
         pthread_cond_wait(&(pool->notify_non_full), &(pool->lock));
     }
@@ -244,13 +244,13 @@ int thread_pool_destroy(thread_pool_t *pool)
     // Threads that are *currently working* will finish their single task.
     // Threads that are *sleeping* will wake up, see `shutdown=1`, and exit.
     // Tasks left in the queue will be dropped (and memory-leaked, see below).
-    printf("Joining worker threads...\n");
+    // printf("Joining worker threads...\n");
     for (int i = 0; i < pool->thread_count; i++)
     {
-        printf("Joining thread %lu...\n", pool->threads[i]);
+        // printf("Joining thread %lu...\n", pool->threads[i]);
         pthread_join(pool->threads[i], NULL);
     }
-    printf("All threads joined.\n");
+    // printf("All threads joined.\n");
 
     // --- Free all resources ---
     free(pool->threads);

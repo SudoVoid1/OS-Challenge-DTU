@@ -5,6 +5,9 @@
 #include <openssl/sha.h>
 #include "../include/messages.h"
 
+// Thread-local SHA256 context to avoid contention
+__thread SHA256_CTX g_thread_ctx;
+
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.
  *
@@ -18,8 +21,6 @@
  */
 int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACKET_HASH_SIZE], uint64_t *out_value)
 {
-    // Allocate context ONCE per function call (outside the loop)
-    SHA256_CTX ctx;
     uint8_t attempt_hash[PACKET_HASH_SIZE];
 
     // Loop from start to end (not inclusive)
@@ -29,9 +30,9 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
         uint64_t attempt_LE = htole64(i);
 
         // Use the three-step API instead of SHA256()
-        SHA256_Init(&ctx);
-        SHA256_Update(&ctx, (uint8_t *)&attempt_LE, sizeof(attempt_LE));
-        SHA256_Final(attempt_hash, &ctx);
+        SHA256_Init(&g_thread_ctx);
+        SHA256_Update(&g_thread_ctx, (uint8_t *)&attempt_LE, sizeof(attempt_LE));
+        SHA256_Final(attempt_hash, &g_thread_ctx);
 
         // Compare the computed hash with the target hash
         if (memcmp(attempt_hash, target_hash, PACKET_HASH_SIZE) == 0)

@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# Send 20 requests of difficulty 300 000
+# Send 50 requests of difficulty 300 000
 # with a very short delay (0.06s)
 
 # path is the current folder
@@ -8,7 +8,7 @@ PATHTOCOMMON=../common
 SERVER=localhost
 PORT=5003
 SEED=3435245
-TOTAL=20
+TOTAL=50
 START=0
 DIFFICULTY=300000
 REP_PROB_PERCENT=20
