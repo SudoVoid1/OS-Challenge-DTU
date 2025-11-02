@@ -187,8 +187,8 @@ def plot_timeline_gantt(data, color, **kwargs):
     # Plot the horizontal bars
     ax.barh(
         y=data_copy['y'],
-        left=data_copy['start_time_s'],
-        width=data_copy['duration_s'],
+        left=data_copy['start_time_s']*1000,  # Convert to milliseconds
+        width=data_copy['duration_s']*1000,  # Convert to milliseconds
         height=0.8,
         alpha=0.75,
         color=color
@@ -399,7 +399,7 @@ def create_graphs(df, output_dir):
     )
     g.map_dataframe(plot_timeline_gantt)
     g.set_titles(row_template="{row_name} Model")
-    g.set_axis_labels('Time Since Test Start (seconds)', 'Worker')
+    g.set_axis_labels('Time Since Test Start (milliseconds)', 'Worker')
     g.fig.suptitle('Server Concurrency Timeline (Gantt-style)',
                    fontsize=16, y=1.03)
     plt.tight_layout()

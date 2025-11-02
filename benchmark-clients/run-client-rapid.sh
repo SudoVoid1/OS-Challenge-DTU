@@ -1,7 +1,7 @@
 #!/bin/sh
 #
-# This is the configuration of the milestone test run.
-#
+# Send 20 requests of difficulty 300 000
+# with a very short delay (0.06s)
 
 # path is the current folder
 PATHTOCOMMON=../common
@@ -12,7 +12,7 @@ TOTAL=20
 START=0
 DIFFICULTY=300000
 REP_PROB_PERCENT=20
-DELAY_US=6000 # 60 000 ms = 0.06 s
+DELAY_US=6000 # 6000 us = 6 ms
 PRIO_LAMBDA=1.5
 
 # Resolve client binary path

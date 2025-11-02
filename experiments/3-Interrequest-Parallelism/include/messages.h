@@ -13,6 +13,7 @@
 #endif
 
 #include <openssl/sha.h>
+#define OPENSSL_API_COMPAT 0x10100000L
 
 #ifndef SHA256_DIGEST_LENGTH
 #define SHA256_DIGEST_LENGTH 32

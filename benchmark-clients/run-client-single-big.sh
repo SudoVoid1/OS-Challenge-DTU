@@ -1,18 +1,17 @@
 #!/bin/sh
 #
-# This is the configuration of the milestone test run.
-#
+# Send 1 very big request of difficulty 30 000 000
 
 # path is the current folder
 PATHTOCOMMON=../common
 SERVER=localhost
 PORT=5003
 SEED=3435245
-TOTAL=20
+TOTAL=1
 START=0
 DIFFICULTY=30000000
 REP_PROB_PERCENT=20
-DELAY_US=600000 # 600 000 ms = 0.6 s
+DELAY_US=6000 # doesn't matter for a single request
 PRIO_LAMBDA=1.5
 
 # Resolve client binary path
