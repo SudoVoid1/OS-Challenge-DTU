@@ -5,6 +5,9 @@
 #include "../include/bruteforce.h"
 #include "../include/requestPacket.h" // struct for the request packet
 #include "../include/handleRequest.h"
+#include "../include/messages.h"
+#include "../include/queue.h"
+
 // Timing and logging utilities
 #include "../include/timelog.h"
 // Global log file handle (opened in main)
