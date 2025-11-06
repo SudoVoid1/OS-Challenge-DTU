@@ -1,28 +1,9 @@
-#include <stdlib.h>
-#include <stdio.h>
-#include <stdint.h>
-#include <string.h>
-#include <errno.h>
-#include <signal.h>
-#include <sys/socket.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-#include <stdatomic.h>
-
-// POSIX standard functions
-#include <unistd.h>
-#include <arpa/inet.h>
-#include <netinet/in.h>
-
 // Headers created by us
-#include "include/handleClient.h"
-#include "include/handleRequest.h"
-#include "include/queue.h"
-#include "include/socketSetup.h"
-#include "include/threadPool.h"
+#include "../include/handleRequest.h"
+#include "../include/queue.h"
+#include "../include/socketSetup.h"
+#include "../include/threadPool.h"
 
-// provided by Xefa
-#include "include/messages.h"
 
 static volatile sig_atomic_t should_exit = 0;
 volatile atomic_int shutdown_requested;

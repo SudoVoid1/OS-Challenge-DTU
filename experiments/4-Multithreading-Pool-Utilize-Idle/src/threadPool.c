@@ -1,5 +1,6 @@
 #include "../include/threadPool.h"
 #include "../include/handleRequest.h"
+#include "../include/queue.h"
 #include "../include/signals.h"
 
 ThreadPool g_threadPool;

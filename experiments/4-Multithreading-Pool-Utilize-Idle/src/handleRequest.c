@@ -1,4 +1,7 @@
 #include "../include/handleRequest.h"
+#include "../include/queue.h"
+#include "../include/handleClient.h"
+#include "../include/utils.h"
 
 int handleRequest(int client_fd){
     // Read request from client

@@ -1,6 +1,4 @@
 #include "../include/queue.h"
-#include <pthread.h>
-#include <stdatomic.h>
 
 static ThreadTask queue[QUEUE_SIZE];
 static int numOfTasksInQueue = 0;

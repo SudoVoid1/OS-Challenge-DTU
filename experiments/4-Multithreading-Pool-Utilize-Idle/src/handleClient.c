@@ -1,7 +1,6 @@
 
 // Own includes
 #include "../include/handleClient.h"
-#include "../include/messages.h"
 #include "../include/utils.h"
 #include "../include/bruteforce.h"
 #include "../include/requestPacket.h" // struct for the request packet
@@ -10,17 +9,6 @@
 #include "../include/timelog.h"
 // Global log file handle (opened in main)
 extern FILE *g_logf;
-
-// Arpa/inet.h is needed for inet_ntop
-#include <arpa/inet.h>
-
-// Standard library includes
-#include <stdio.h>
-#include <string.h>
-#include <sys/types.h>
-
-// For sockaddr_in
-#include <unistd.h>
 
 /**
  * @brief 	Handle a client request.
