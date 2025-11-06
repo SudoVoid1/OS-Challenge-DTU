@@ -62,9 +62,12 @@ void createThreadPool() {
  */
 void cleanUpThreads() {
     atomic_store(&shutdown_requested, 1);
+    
     for (long i = 0; i < g_threadPool.num_workers; i++) {
         pthread_join(g_threadPool.workers[i], NULL);
+        printf("\nServer is joining threads.\n");
     }
-
+    printf("\nServer joined all the threads.\n");
     free(g_threadPool.workers);
+    printf("\nServer freed the threads.\n");
 }
