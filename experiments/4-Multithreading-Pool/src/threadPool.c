@@ -23,6 +23,7 @@ void* workTask(void* arg) {
 
         t.execute(t.data); 
     }
+    printf("[Thread %lu] Exiting workTask\n", (unsigned long)pthread_self());
     return NULL;
 }
 
