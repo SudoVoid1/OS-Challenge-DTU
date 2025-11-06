@@ -61,8 +61,10 @@ void createThreadPool() {
  * @return  void            
  */
 void cleanUpThreads() {
+    printf("\nServer is about to store shutdown_requested.\n");
     atomic_store(&shutdown_requested, 1);
-    
+    printf("\nServer stored shutdown_requested.\n");
+    printf("\nServer is about to join threads.\n");
     for (long i = 0; i < g_threadPool.num_workers; i++) {
         pthread_join(g_threadPool.workers[i], NULL);
         printf("\nServer is joining threads.\n");
