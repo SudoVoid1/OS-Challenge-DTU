@@ -1,6 +1,7 @@
 #include "../include/queue.h"
 #include <pthread.h>
 #include <stdatomic.h>
+#include "../include/threadPool.h"
 
 static ThreadTask queue[QUEUE_SIZE];
 static int numOfTasksInQueue = 0;
@@ -120,10 +121,14 @@ void enqueueTask(ThreadTask task){
  */
 ThreadTask dequeueTask(){
     pthread_mutex_lock(&lock); // Lock queue to prevent race conditions (ie only this thread can access the queue's data) 
-    while(numOfTasksInQueue == 0){
+    while(numOfTasksInQueue == 0 && !atomic_load(&shutdown_requested)){
         pthread_cond_wait(&taskReady, &lock);
     }
-    
+    if (atomic_load(&shutdown_requested)) {
+        pthread_mutex_unlock(&lock);
+        return (ThreadTask){ .execute = NULL }; // sentinel task
+    }
+
     ThreadTask top = queue[0]; // Grab the highest priority task
     queue[0] = queue[--numOfTasksInQueue]; // Make 2nd highest priority the new highest
     heapifyDown(0); // Heapify down to ensure priority heap structure

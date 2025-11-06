@@ -2,7 +2,6 @@
 #include "../include/queue.h"
 
 ThreadPool g_threadPool;
-static volatile atomic_int shutdown_requested;
 
 /**
  * @brief   
@@ -15,6 +14,7 @@ static volatile atomic_int shutdown_requested;
 void* workTask(void* arg) {
     while (!atomic_load(&shutdown_requested)) {
         ThreadTask t = dequeueTask();
+        if (t.execute == NULL) break;
 
         if (higherPriorityExists(t.priority) && t.resumable) {
             enqueueTask(t);
@@ -33,7 +33,7 @@ void* workTask(void* arg) {
  * @return  void            
  */
 void createThreadPool() {
-    shutdown_requested = 0;
+    atomic_store(&shutdown_requested, 1);
     long num_cores = sysconf(_SC_NPROCESSORS_ONLN); // Gets the amount of CPU cores available to use
     if (num_cores < 1) num_cores = 1; // Fallback to 1 if error
 
