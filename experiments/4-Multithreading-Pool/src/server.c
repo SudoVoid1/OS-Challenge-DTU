@@ -22,6 +22,7 @@ static void handle_exit(int signum)
 {
     (void)signum;    // voids the original signal, preventing it from killing the server immediately
     should_exit = 1; // instead changes the flag and allows the server to clean up
+    printf("\nServer called for exit.\n");
 }
 
 /**
@@ -188,7 +189,7 @@ int main(int argc, char *argv[])
     // Close log file if opened
     if (g_logf)
         fclose(g_logf);
-
+    printf("\nServer made it here.\n");
     // Free memory for threads when server shuts down
     cleanUpThreads();
     
