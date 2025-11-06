@@ -2,7 +2,7 @@
 #include "../include/queue.h"
 
 ThreadPool g_threadPool;
-
+volatile atomic_int shutdown_requested = 0;
 /**
  * @brief   
  *
@@ -33,7 +33,7 @@ void* workTask(void* arg) {
  * @return  void            
  */
 void createThreadPool() {
-    atomic_store(&shutdown_requested, 1);
+    atomic_store(&shutdown_requested, 0);
     long num_cores = sysconf(_SC_NPROCESSORS_ONLN); // Gets the amount of CPU cores available to use
     if (num_cores < 1) num_cores = 1; // Fallback to 1 if error
 
