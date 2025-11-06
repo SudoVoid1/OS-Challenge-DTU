@@ -142,4 +142,8 @@ int higherPriorityExists(int currentPriority){
     return atomic_load(&g_maxPriority) > currentPriority;
 }
 
-
+void wakeUpAllWaitingThreads() {
+    pthread_mutex_lock(&lock);
+    pthread_cond_broadcast(&taskReady);
+    pthread_mutex_unlock(&lock);
+}
