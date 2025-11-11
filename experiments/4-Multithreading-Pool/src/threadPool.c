@@ -60,7 +60,7 @@ void createThreadPool() {
                 - A function pointer to a thread routine
                 - Thread arguments (could eventually pass a shared cache or somthing)
         */
-        pthread_create(&g_threadPool.workers[i], NULL, workTask, NULL);
+        pthread_create(&g_threadPool.workers[i], NULL, workTask, threadID);
     }
 
     printf("Spawned %ld worker threads\n", num_cores);
