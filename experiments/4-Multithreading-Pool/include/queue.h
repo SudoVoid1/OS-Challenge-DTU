@@ -23,4 +23,5 @@ void enqueueTask(ThreadTask task);
 ThreadTask dequeueTask();
 int higherPriorityExists(int currentPriority);
 void wakeUpAllWaitingThreads();
+void logQueueCapacity(const char *event);
 #endif

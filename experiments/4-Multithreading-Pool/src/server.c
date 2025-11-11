@@ -3,7 +3,7 @@
 #include "../include/queue.h"
 #include "../include/socketSetup.h"
 #include "../include/threadPool.h"
-
+#include "../include/timelog.h"
 // provided by Xefa
 #include "../include/messages.h"
 
