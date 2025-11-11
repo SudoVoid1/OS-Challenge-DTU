@@ -186,13 +186,12 @@ int main(int argc, char *argv[])
     //      --> clean up
     close(server_socket_fd);
 
+    // Free memory for threads when server shuts down
+    cleanUpThreads();
+
     // Close log file if opened
     if (g_logf)
         fclose(g_logf);
-
-    // Free memory for threads when server shuts down
-    cleanUpThreads();
-    
     // Debug
     printf("\nServer shutting down.\n");
 
