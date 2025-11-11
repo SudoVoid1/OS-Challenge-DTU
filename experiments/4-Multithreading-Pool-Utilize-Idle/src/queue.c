@@ -2,6 +2,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include "../include/threadPool.h"
+#include "../include/timelog.h"
 
 static ThreadTask queue[QUEUE_SIZE];
 static int numOfTasksInQueue = 0;
@@ -93,6 +94,7 @@ static void heapifyDown(int index){
  * @return  void                 
  */
 void enqueueTask(ThreadTask task){
+    logQueueCapacity("Enqueue");
     pthread_mutex_lock(&lock);
     if(numOfTasksInQueue >= QUEUE_SIZE){
         pthread_mutex_unlock(&lock); // Unlock queue for threads to access
@@ -120,6 +122,7 @@ void enqueueTask(ThreadTask task){
  * @return  ThreadTask  The task with the highest priority (top of the heap)               
  */
 ThreadTask dequeueTask(){
+    logQueueCapacity("Dequeue");
     pthread_mutex_lock(&lock); // Lock queue to prevent race conditions (ie only this thread can access the queue's data) 
     while(numOfTasksInQueue == 0 && !atomic_load(&shutdown_requested)){
         pthread_cond_wait(&taskReady, &lock);
@@ -151,4 +154,7 @@ void wakeUpAllWaitingThreads() {
     pthread_mutex_lock(&lock);
     pthread_cond_broadcast(&taskReady);
     pthread_mutex_unlock(&lock);
+}
+void logQueueCapacity(const char *event){
+    log_queue_depth(g_logf, event, numOfTasksInQueue)
 }
