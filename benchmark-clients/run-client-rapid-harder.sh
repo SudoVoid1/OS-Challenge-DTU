@@ -1,11 +1,11 @@
 #!/bin/sh
 #
-# Send 50 requests of difficulty 300 000
+# Send 50 requests of difficulty 3 000 000
 # with a very short delay (0.06s)
 
 # path is the current folder
 PATHTOCOMMON=../common
-SERVER=localhost
+SERVER=192.168.101.10 # server vm
 PORT=5003
 SEED=3435245
 TOTAL=50

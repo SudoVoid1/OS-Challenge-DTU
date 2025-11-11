@@ -1,0 +1,29 @@
+================================================================================
+                      NUMERICAL ANALYSIS
+================================================================================
+
+--- Overall Performance Metrics ---
+| model           |   count |   total_time_s |   total_requests |   throughput_rps |   mean |   median_ms |     90% |     95% |     99% |    std |   min |     max |
+|:----------------|--------:|---------------:|-----------------:|-----------------:|-------:|------------:|--------:|--------:|--------:|-------:|------:|--------:|
+| baseline        |  100.00 |          61.52 |           100.00 |             1.63 | 615.04 |      658.06 | 1054.99 | 1083.47 | 1137.72 | 346.85 |  3.43 | 1213.38 |
+| multiprocessing |  100.00 |          60.30 |           100.00 |             1.66 | 635.10 |      681.36 | 1082.44 | 1100.05 | 1115.13 | 346.44 |  3.33 | 1126.68 |
+| thread_pool     |  100.00 |          60.30 |           100.00 |             1.66 | 637.44 |      689.40 | 1088.54 | 1100.54 | 1129.75 | 347.76 |  3.32 | 1151.60 |
+
+--- Speedup Analysis (vs Baseline) ---
+  multiprocessing     : 1.02x speedup (60.30s vs 61.52s)
+  thread_pool         : 1.02x speedup (60.30s vs 61.52s)
+
+
+Generating graphs in /Users/vincent/Documents/Code/os-challenge-bruteforcebrigade/experiments/3-Interrequest-Parallelism/performance/graphs...
+  > Saved 1_duration_distribution_boxplot.png
+  > Saved 2_duration_histograms_overlay.png
+  > Saved 3_latency_over_time.png
+  > Saved 4_concurrency_timeline.png
+  > Generating 5_active_workers_over_time.png...
+  > Saved 5_active_workers_over_time.png
+  > Generating 6_total_execution_time.png...
+  > Saved 6_total_execution_time.png
+
+================================================================================
+Analysis complete. Graphs saved to performance/graphs/
+================================================================================

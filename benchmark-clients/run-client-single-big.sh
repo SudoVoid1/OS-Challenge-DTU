@@ -1,15 +1,15 @@
 #!/bin/sh
 #
-# Send 1 very big request of difficulty 30 000 000
+# Send 1 very big request of big difficulty
 
 # path is the current folder
 PATHTOCOMMON=../common
-SERVER=localhost
+SERVER=192.168.101.10 # server vm
 PORT=5003
-SEED=3435245
+SEED=3435240
 TOTAL=1
 START=0
-DIFFICULTY=30000000
+DIFFICULTY=100000000
 REP_PROB_PERCENT=20
 DELAY_US=6000 # doesn't matter for a single request
 PRIO_LAMBDA=1.5
