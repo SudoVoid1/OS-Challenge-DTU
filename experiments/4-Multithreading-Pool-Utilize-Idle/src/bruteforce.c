@@ -49,57 +49,60 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
 }
 
 /**
- * @brief Dynamically splits a bruteforce request into easier/smaller "chunks" (ie smaller search ranges) and enqueues into the queue
+ * @brief Splits a bruteforce request from the client into chunks and enqueues each chunk as a separate task.
  *
- * This function acts as a dispatcher: it divides the numeric range [current, end) into fixed-size chunks,
- * creates a new BruteForceData struct for each chunk, and enqueues a corresponding task into the thread pool.
- * Each chunk task will independently attempt to find a preimage that matches the target hash.
- * If any chunk finds the answer, all other tasks will exit early by checking the shared shutdown flag.
+ * This function serves as a dispatcher for a bruteforce chunks/tasks. It divides [start, end)
+ * into smaller chunks by creating new BruteForceData struct for each chunk. Each chunk task is
+ * enqueued into the thread pool to be run by the next available thread. 
  *
- * @param data    A generic pointer with a BruteForceData struct containing the full search range and client metadata.
- *       
+ * All chunk tasks share a pointer to the original BruteForceRequest, which contains the hash,
+ * client metadata, and shared coordination flags. If any chunk finds the answer, the shared 'found' flag is
+ * set, and all other tasks will exit early by checking this flag.
+ *
+ * @param void* data      A generic pointer to a BruteForceData struct used only for dispatching. Contains the full search range,
+ *             chunk size, and a reference to the shared BruteForceRequest.
+ *
  * @return void
  */
+
  void bruteForceDispatcher(void* data) {
-    BruteForceData* bd = (BruteForceData*)data;
+    BruteForceData* dispatcherData = (BruteForceData*)data;
+    BruteForceRequest* req = dispatcherData->request;
 
-    uint64_t total = bd->end - bd->current;
-    uint64_t chunkSize = bd->chunkSize;
-    uint64_t numOfChunks = (total + chunkSize - 1) / chunkSize;
+    uint64_t total = dispatcherData->end - dispatcherData->current;
+    uint64_t chunkSize = dispatcherData->chunkSize;
+    uint64_t numChunks = (total + chunkSize - 1) / chunkSize;
 
-    for (uint64_t i = 0; i < numOfChunks; i++) {
-        if (atomic_load(&shutdown_requested) || bd->found) break; // Early exit if shutdown or answer found
+    // Creating new requests with smaller chunks
+    for (uint64_t i = 0; i < numChunks; i++) {
+        if (atomic_load(&shutdown_requested) || atomic_load(&req->found)) break;
 
-        uint64_t chunkStart = bd->current + i * chunkSize;
-        uint64_t chunkEnd = (chunkStart + chunkSize < bd->end) ? chunkStart + chunkSize : bd->end; // ensure that chunks cover the whole range [start, end)
+        uint64_t chunkStart = dispatcherData->current + i * chunkSize;
+        uint64_t chunkEnd = (chunkStart + chunkSize < dispatcherData->end)
+                            ? chunkStart + chunkSize
+                            : dispatcherData->end;
 
-        BruteForceData* chunkData = malloc(sizeof(BruteForceData));
-        pthread_mutex_init(&chunkData->lock, NULL); // init the mutex to prevent threads from interfering once taken
-        // Copy over all the request infomation, as well as, all the chunk information
-        memcpy(chunkData->hash, bd->hash, SHA256_DIGEST_LENGTH);
-        chunkData->current = chunkStart;
-        chunkData->end = chunkEnd;
-        chunkData->chunkSize = chunkSize;
-        chunkData->answer = 0;
-        chunkData->found = 0;
-        chunkData->active = 1;
-        chunkData->client_fd = bd->client_fd;
+        BruteForceData* chunk = malloc(sizeof(BruteForceData));
+        chunk->current = chunkStart;
+        chunk->end = chunkEnd;
+        chunk->chunkSize = chunkSize;
+        chunk->request = req;
 
-        ThreadTask chunkTask = {
+        ThreadTask task = {
             .type = BRUTEFORCE_TASK,
-            .priority = bd->priority,
+            .priority = req->priority,
             .execute = helpBruteForce,
-            .data = chunkData,
+            .data = chunk,
             .resumable = 1
         };
 
-        enqueueTask(chunkTask); //Put the new chunk into the queue
+        enqueueTask(task);
     }
-    
-    // Destory the lock on the BruteForceData struct and free it (since its now divided into chunks in the queue)
-    pthread_mutex_destroy(&bd->lock); 
-    free(bd);
+
+    // Dispatcher data is no longer needed
+    free(dispatcherData);
 }
+
 /**
  * @brief Executes a bruteforce over a the [start,end) values for a given chunk.
  *
@@ -111,38 +114,29 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
 **/
 void helpBruteForce(void* data) {
     BruteForceData* bd = (BruteForceData*) data;
-    if (atomic_load(&shutdown_requested)) {
-        printf("Helper thread=%lu exiting due to shutdown\n", (unsigned long)pthread_self());
-        return;
-    }
-    
-    pthread_mutex_lock(&bd->lock);
-    if (atomic_load(&shutdown_requested) || bd->found || bd->current >= bd->end || !bd->active) {
-        pthread_mutex_unlock(&bd->lock);
-        return;
-    }
+    BruteForceRequest* req = bd->request;
 
-    uint64_t start = bd->current;
-    uint64_t chunk = bd->chunkSize;
-    bd->current += chunk;
-    pthread_mutex_unlock(&bd->lock);
+    if (atomic_load(&shutdown_requested) || atomic_load(&req->found) || !req->active) {
+        free(bd);
+        return;
+    }
 
     uint64_t answer = 0;
-    int found = bruteforce_hash(start, start + chunk, bd->hash, &answer);
+    int found = bruteforce_hash(bd->current, bd->end, req->hash, &answer);
 
     if (found) {
-        printf("A thread has found the answer: answer=%llu \n",answer);
-        pthread_mutex_lock(&bd->lock);
-        bd->answer = answer;
-        bd->found = 1;
-        bd->active = 0;
+        pthread_mutex_lock(&req->lock);
+        if (!atomic_load(&req->found)) {
+            req->answer = answer;
+            atomic_store(&req->found, 1);
+            req->active = 0;
 
-        uint64_t answer_be = htobe64(answer);
-        send_n(bd->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
-        close(bd->client_fd);
-
-        pthread_mutex_unlock(&bd->lock);
-        pthread_mutex_destroy(&bd->lock);
-        free(bd);
+            uint64_t answer_be = htobe64(answer);
+            send_n(req->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+            close(req->client_fd);
+        }
+        pthread_mutex_unlock(&req->lock);
     }
+
+    free(bd);
 }

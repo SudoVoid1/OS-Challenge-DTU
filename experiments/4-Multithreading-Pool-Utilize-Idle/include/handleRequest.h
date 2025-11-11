@@ -10,16 +10,22 @@ typedef struct{
 } ClientRequestData;
 
 typedef struct {
-    uint8_t hash[32];
-    uint64_t current;
-    uint64_t end;
-    uint64_t chunkSize;
-    uint64_t answer;
-    int priority;
-    int found;
-    int client_fd;
-    int active;
-    pthread_mutex_t lock;
+    uint8_t hash[32];              // Target hash to match
+    uint64_t start;                // Start of full range
+    uint64_t end;                  // End of full range
+    int priority;                  // Request priority
+    int client_fd;                 // Client socket
+    uint64_t answer;               // Answer if found
+    atomic_int found;             // Flag: has any thread found the answer?
+    int active;                    // Flag: is the request still active?
+    pthread_mutex_t lock;         // Protects answer/client_fd
+} BruteForceRequest;
+
+typedef struct {
+    uint64_t current;              // Start of this chunk
+    uint64_t end;                  // End of this chunk
+    uint64_t chunkSize;           // Size of this chunk
+    BruteForceRequest* request;   // Pointer to shared request
 } BruteForceData;
 
 int handleRequest(int client_fd);

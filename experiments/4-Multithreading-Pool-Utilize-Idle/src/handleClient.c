@@ -260,49 +260,72 @@ void handleClientThreadTask(void *data){
 }
 
 /**
- * @brief 	Used by a thread to handle a client request and  send the corresponding bruteforcedata to a dispatcher.
+ * @brief Handlees a client request and sets up the dispatcher task.
  *
- * This function receives a pointer to a ClientRequestData struct from a queue. It then extracts all the relevant bruteforce information
- * out of the request and sets up a dispatcher task to add to the queue.
+ * This function is invoked by a thread to handle a client request. The function extracts the
+ * requested parameters (hash, start, end, and priority), inits a shared BruteForceRequest struct to hold
+ * coordination state, and wraps it in a BruteForceData struct to be used by the dispatcher function. 
  *
- * @param 	void* data 	A generic pointer that holds the ClientRequestData struct holding the fd and request data for a  clients request
- * @return 	void	
+ * @param void* data 	A generic pointer to a ClientRequestData struct containing the client's fd and request.
+ * @return void
  */
 void handleClientThreadTasks(void *data) {
-    ClientRequestData* d = (ClientRequestData*) data;
-    int client_fd = d->client_fd;
-    uint8_t* requestBuff = d->requestBuff;
+	ClientRequestData* d = (ClientRequestData*) data;
+	int client_fd = d->client_fd;
+	uint8_t* requestBuff = d->requestBuff;
+	
+	// Parse request fields from buffer
+	RequestPacket req;
+	memcpy(req.hash_be, requestBuff + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);
+	memcpy(&req.start_be, requestBuff + PACKET_REQUEST_START_OFFSET, PACKET_START_SIZE);
+	memcpy(&req.end_be, requestBuff + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE);
+	memcpy(&req.priority, requestBuff + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE);
+	
+	uint64_t start = be64toh(req.start_be);
+	uint64_t end = be64toh(req.end_be);
+	
+	// Allocate and initialize shared request state
+	BruteForceRequest* request = malloc(sizeof(BruteForceRequest));
+	if (!request) {
+		close(client_fd);
+		free(d);
+		return;
+	}
+	// Setup the shared request that all chunks will be based on
+	pthread_mutex_init(&request->lock, NULL);
+	memcpy(request->hash, req.hash_be, SHA256_DIGEST_LENGTH);
+	request->start = start;
+	request->end = end;
+	request->priority = req.priority;
+	request->client_fd = client_fd;
+	request->answer = 0;
+	atomic_store(&request->found, 0);
+	request->active = 1;
+	
+	// Wrap request in dispatcher data
+	BruteForceData* dispatcherData = malloc(sizeof(BruteForceData));
+	if (!dispatcherData) {
+		pthread_mutex_destroy(&request->lock);
+		free(request);
+		close(client_fd);
+		free(d);
+		return;
+	}
+	
+	dispatcherData->current = start;
+	dispatcherData->end = end;
+	dispatcherData->chunkSize = CHUNKSIZE;
+	dispatcherData->request = request;
+	
+	ThreadTask dispatcher = {
+		.type = BRUTEFORCE_TASK,
+		.priority = req.priority,
+		.execute = bruteForceDispatcher,
+		.data = dispatcherData,
+		.resumable = 0
+	};
+	
+	enqueueTask(dispatcher);
 
-    RequestPacket req;
-    memcpy(req.hash_be, requestBuff + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);
-    memcpy(&req.start_be, requestBuff + PACKET_REQUEST_START_OFFSET, PACKET_START_SIZE);
-    memcpy(&req.end_be, requestBuff + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE);
-    memcpy(&req.priority, requestBuff + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE);
-
-    uint64_t start = be64toh(req.start_be);
-    uint64_t end = be64toh(req.end_be);
-
-    BruteForceData* bd = malloc(sizeof(BruteForceData));
-    pthread_mutex_init(&bd->lock, NULL);
-    memcpy(bd->hash, req.hash_be, SHA256_DIGEST_LENGTH);
-    bd->current = start;
-    bd->end = end;
-	bd->priority = req.priority;
-    bd->chunkSize = CHUNKSIZE; // constant that handles the default chunk size (can be modified in .h)
-    bd->answer = 0;
-    bd->found = 0;
-    bd->active = 1;
-    bd->client_fd = client_fd;
-
-    ThreadTask dispatcher = {
-        .type = BRUTEFORCE_TASK,
-        .priority = req.priority,
-        .execute = bruteForceDispatcher,
-        .data = bd,
-        .resumable = 0
-    };
-
-    enqueueTask(dispatcher);
-
-    free(d); // frees the client request as the important data has been passed on to the dispatcher
+	free(d);  // ClientRequestData is no longer needed (since the req is handled)
 }
