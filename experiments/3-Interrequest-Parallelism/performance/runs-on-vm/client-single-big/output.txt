@@ -5,13 +5,13 @@
 --- Overall Performance Metrics ---
 | model           |   count |   total_time_s |   total_requests |   throughput_rps |    mean |   median_ms |     90% |     95% |     99% |   std |     min |     max |
 |:----------------|--------:|---------------:|-----------------:|-----------------:|--------:|------------:|--------:|--------:|--------:|------:|--------:|--------:|
-| baseline        |    1.00 |           3.76 |             1.00 |             0.27 | 3759.79 |     3759.79 | 3759.79 | 3759.79 | 3759.79 |   nan | 3759.79 | 3759.79 |
-| multiprocessing |    1.00 |           3.77 |             1.00 |             0.27 | 3772.83 |     3772.83 | 3772.83 | 3772.83 | 3772.83 |   nan | 3772.83 | 3772.83 |
-| thread_pool     |    1.00 |           3.80 |             1.00 |             0.26 | 3797.91 |     3797.91 | 3797.91 | 3797.91 | 3797.91 |   nan | 3797.91 | 3797.91 |
+| baseline        |    1.00 |           3.77 |             1.00 |             0.27 | 3765.03 |     3765.03 | 3765.03 | 3765.03 | 3765.03 |   nan | 3765.03 | 3765.03 |
+| multiprocessing |    1.00 |           3.85 |             1.00 |             0.26 | 3852.51 |     3852.51 | 3852.51 | 3852.51 | 3852.51 |   nan | 3852.51 | 3852.51 |
+| thread_pool     |    1.00 |           3.77 |             1.00 |             0.27 | 3772.05 |     3772.05 | 3772.05 | 3772.05 | 3772.05 |   nan | 3772.05 | 3772.05 |
 
 --- Speedup Analysis (vs Baseline) ---
-  multiprocessing     : 1.00x speedup (3.77s vs 3.76s)
-  thread_pool         : 0.99x speedup (3.80s vs 3.76s)
+  multiprocessing     : 0.98x speedup (3.85s vs 3.77s)
+  thread_pool         : 1.00x speedup (3.77s vs 3.77s)
 
 
 Generating graphs in /Users/vincent/Documents/Code/os-challenge-bruteforcebrigade/experiments/3-Interrequest-Parallelism/performance/graphs...

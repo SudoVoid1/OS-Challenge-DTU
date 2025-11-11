@@ -5,13 +5,13 @@
 --- Overall Performance Metrics ---
 | model           |   count |   total_time_s |   total_requests |   throughput_rps |   mean |   median_ms |   90% |   95% |   99% |   std |   min |   max |
 |:----------------|--------:|---------------:|-----------------:|-----------------:|-------:|------------:|------:|------:|------:|------:|------:|------:|
-| baseline        |    1.00 |           0.00 |             1.00 |           235.55 |   4.25 |        4.25 |  4.25 |  4.25 |  4.25 |   nan |  4.25 |  4.25 |
-| multiprocessing |    1.00 |           0.01 |             1.00 |           106.46 |   9.39 |        9.39 |  9.39 |  9.39 |  9.39 |   nan |  9.39 |  9.39 |
-| thread_pool     |    1.00 |           0.00 |             1.00 |           264.62 |   3.78 |        3.78 |  3.78 |  3.78 |  3.78 |   nan |  3.78 |  3.78 |
+| baseline        |    1.00 |           0.01 |             1.00 |           196.12 |   5.10 |        5.10 |  5.10 |  5.10 |  5.10 |   nan |  5.10 |  5.10 |
+| multiprocessing |    1.00 |           0.01 |             1.00 |           108.30 |   9.23 |        9.23 |  9.23 |  9.23 |  9.23 |   nan |  9.23 |  9.23 |
+| thread_pool     |    1.00 |           0.01 |             1.00 |           197.95 |   5.05 |        5.05 |  5.05 |  5.05 |  5.05 |   nan |  5.05 |  5.05 |
 
 --- Speedup Analysis (vs Baseline) ---
-  multiprocessing     : 0.45x speedup (0.01s vs 0.00s)
-  thread_pool         : 1.12x speedup (0.00s vs 0.00s)
+  multiprocessing     : 0.55x speedup (0.01s vs 0.01s)
+  thread_pool         : 1.01x speedup (0.01s vs 0.01s)
 
 
 Generating graphs in /Users/vincent/Documents/Code/os-challenge-bruteforcebrigade/experiments/3-Interrequest-Parallelism/performance/graphs...
