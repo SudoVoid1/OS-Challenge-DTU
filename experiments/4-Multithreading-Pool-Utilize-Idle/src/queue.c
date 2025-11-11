@@ -156,5 +156,5 @@ void wakeUpAllWaitingThreads() {
     pthread_mutex_unlock(&lock);
 }
 void logQueueCapacity(const char *event){
-    log_queue_depth(g_logf, event, numOfTasksInQueue)
+    log_queue_depth(g_logf, event, numOfTasksInQueue);
 }
