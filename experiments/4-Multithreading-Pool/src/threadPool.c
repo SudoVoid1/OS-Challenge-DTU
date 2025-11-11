@@ -1,5 +1,6 @@
 #include "../include/threadPool.h"
 #include "../include/queue.h"
+#include "../include/timelog.h"
 
 ThreadPool g_threadPool;
 volatile atomic_int shutdown_requested = 0;
@@ -12,8 +13,15 @@ volatile atomic_int shutdown_requested = 0;
  
  */
 void* workTask(void* arg) {
+    long threadId = *(long*)arg;
+    free(arg);
+
     while (!atomic_load(&shutdown_requested)) {
+        uint64_t idle_start = now_ns();
         ThreadTask t = dequeueTask();
+        uint64_t idle_end = now_ns();
+        log_thread_idle(g_logf, threadId, idle_start, idle_end);
+        
         if (t.execute == NULL) break;
 
         if (higherPriorityExists(t.priority) && t.resumable) {
@@ -42,6 +50,8 @@ void createThreadPool() {
     g_threadPool.workers = malloc(sizeof(pthread_t) * num_cores);
 
     for (long i = 0; i < num_cores; i++) {
+        long* threadID = malloc(sizeof(long));
+        *threadID = i;
         //Creates the threads with the thread routine define in workTask.
         /*
             pthread_create takes 

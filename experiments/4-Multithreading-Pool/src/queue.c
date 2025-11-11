@@ -93,6 +93,7 @@ static void heapifyDown(int index){
  * @return  void                 
  */
 void enqueueTask(ThreadTask task){
+    logQueueCapacity("Enqueue");
     pthread_mutex_lock(&lock);
     if(numOfTasksInQueue >= QUEUE_SIZE){
         pthread_mutex_unlock(&lock); // Unlock queue for threads to access
@@ -120,6 +121,7 @@ void enqueueTask(ThreadTask task){
  * @return  ThreadTask  The task with the highest priority (top of the heap)               
  */
 ThreadTask dequeueTask(){
+    logQueueCapacity("Dequeue");
     pthread_mutex_lock(&lock); // Lock queue to prevent race conditions (ie only this thread can access the queue's data) 
     while(numOfTasksInQueue == 0 && !atomic_load(&shutdown_requested)){
         pthread_cond_wait(&taskReady, &lock);
