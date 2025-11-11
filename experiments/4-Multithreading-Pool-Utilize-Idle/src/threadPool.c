@@ -5,7 +5,6 @@
 #include "../include/timelog.h"
 
 ThreadPool g_threadPool;
-static pthread_cond_t taskReady = PTHREAD_COND_INITIALIZER;
 
 void* workTask(void* arg) {
     long threadId = *(long*)arg;
@@ -72,8 +71,6 @@ void* workTask(void* arg) {
     wakeUpAllWaitingThreads();
     for (long i = 0; i < g_threadPool.num_workers; i++) {
         pthread_join(g_threadPool.workers[i], NULL);
-        
-        log_thread_idle(g_logf, i, threadIdleTime[i]);
     }
     printf("\nServer joined all the threads.\n");
     free(g_threadPool.workers);
