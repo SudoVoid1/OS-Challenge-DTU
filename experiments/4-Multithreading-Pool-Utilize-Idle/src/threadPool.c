@@ -6,7 +6,6 @@
 
 ThreadPool g_threadPool;
 static pthread_cond_t taskReady = PTHREAD_COND_INITIALIZER;
-uint64_t* threadIdleTime;
 
 void* workTask(void* arg) {
     long threadId = *(long*)arg;
@@ -17,8 +16,8 @@ void* workTask(void* arg) {
         uint64_t idle_start = now_ns();
         ThreadTask t = dequeueTask();
         uint64_t idle_end = now_ns();
-        threadIdleTime[threadId] += (idle_end - idle_start); 
-
+        log_thread_idle(g_logf, threadId, idle_start, idle_end);
+    
         if (t.execute == NULL) break;
 
         if (higherPriorityExists(t.priority) && t.resumable) {
@@ -59,12 +58,6 @@ void* workTask(void* arg) {
                 - Thread arguments (like threadId here)
         */
         pthread_create(&g_threadPool.workers[i], NULL, workTask, threadID);
-    }
-    // For logging thread idle time
-    threadIdleTime = calloc(num_cores, sizeof(uint64_t));
-    if (!threadIdleTime) {
-        perror("calloc");
-        exit(EXIT_FAILURE);
     }
     printf("Spawned %ld worker threads\n", num_cores);
 }

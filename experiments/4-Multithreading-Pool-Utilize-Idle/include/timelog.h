@@ -27,10 +27,11 @@ static inline void log_queue_depth(FILE *logf, const char *event, int depth) {
 }
 
 // Logs thread idle time at shutdown
-static inline void log_thread_idle(FILE *logf, int thread_id, uint64_t idle_ns) {
+static inline void log_thread_idle(FILE *logf, int threadId, uint64_t idle_start ,uint64_t idle_end) {
     if (!logf) return;
-    fprintf(logf, "THREAD_IDLE,%d,%" PRIu64 "\n", thread_id, idle_ns);
+    fprintf(g_logf, "%d,%" PRIu64 ",%" PRIu64 "\n", threadId, idle_end - idle_start, idle_end);
     fflush(logf);
 }
+
 
 #endif
