@@ -98,13 +98,15 @@ thread_pool_t *thread_pool_create(int thread_count, int queue_size)
         return NULL;
     }
 
-    // Get number of online processors if thread_count is 0
-    if (thread_count <= 0)
-    {
-        thread_count = (int)sysconf(_SC_NPROCESSORS_ONLN);
-        if (thread_count <= 0)
-            thread_count = 4; // Default fallback
-    }
+    // // Get number of online processors if thread_count is 0
+    // if (thread_count <= 0)
+    // {
+    //     thread_count = (int)sysconf(_SC_NPROCESSORS_ONLN);
+    //     if (thread_count <= 0)
+    //         thread_count = 4; // Default fallback
+    // }
+
+    thread_count = 4; // Fixed to 4 for the VM
 
     // Allocate the pool structure
     if ((pool = (thread_pool_t *)malloc(sizeof(thread_pool_t))) == NULL)
