@@ -172,7 +172,9 @@ I ran a couple of different `client` scripts, which can all be found in `benchma
 
 #### III) Analysis
 
-In this test with many small, easy requests, both the multiprocess and multithreaded servers performed similarly to the synchronous server in terms of total time and throughput. This is because [todo]. In terms of overhead [todo]. In the table, we see that [todo].
+In this test with many small, easy requests, all three servers perform similarly in terms of total time and throughput. This is because the requests are so lightweight (300,000 difficulty with only ~7ms mean latency) that they **complete faster than new requests arrive** (6ms delay). Consequently, there is minimal opportunity for parallelism to provide an advantage. The synchronous server can handle each request and return to accepting the next connection before another client connects.
+
+In terms of overhead, we observe a clear increase in both mean and maximum latency for the parallel implementations. The synchronous server has the lowest mean latency (6.71ms), while the multiprocess server (8.61ms) and multithreaded server (9.22ms) show 28% and 37% increases respectively. This overhead stems from the cost of creating processes/threads and managing the task queue, which becomes noticeable when the actual work is very quick.
 
 ### Test 2: Many small, harder requests
 
@@ -205,11 +207,19 @@ Now, we use the same parameters as in Test 1, but increase the difficulty of eac
 
 #### III) Analysis
 
-When we compare the results to the first experiment (where requests were 10 times easier), we see that [todo analyse and compare both tables. Explain the differences between all methods.]
+When we compare the results to the first experiment (where requests were 10 times easier), we see a dramatic shift in the performances of the servers. The parallel implementations now provide substantial benefits: both the multiprocess and multithreaded servers complete all requests in approximately 1.35 seconds, achieving a 1.9x speedup over the synchronous server (2.59 seconds). This translates to nearly doubling the throughput, from 19.30 req/s to ~37 req/s.
+
+The reason for this improvement is that with the 10x increase in difficulty, each request now takes approximately 50ms to complete (as seen in the synchronous server's mean latency). Since requests arrive every 6ms but take 50ms to process, multiple requests quickly queue up. The parallel servers can process up to 4 requests simultaneously (limited by the 4 CPU cores), while the synchronous server must handle them sequentially.
+
+However, this parallelism comes at a cost in terms of individual request latency. The multiprocess server shows extremely high mean latency (718ms) and maximum latency (1244ms), far exceeding both the synchronous server and the multithreaded server. This occurs because the multiprocess server spawns a new process for every incoming request without limiting concurrency. With requests arriving rapidly (every 6ms) and taking ~50ms each to complete, dozens of processes accumulate, all competing for CPU time. This process explosion causes severe context-switching overhead and scheduler contention.
+
+[todo: but why are the total times between multiprocess/multithread still equal, dispite the high latencies?]
+
+The multithreaded server performs much better, with mean latency (103.55ms) only about 2x higher than the synchronous server. The thread pool design with 4 worker threads prevents the server from being overwhelmed: it processes exactly 4 requests concurrently while queuing others.
 
 ### Test 3: Milestone test
 
-[todo: introduction]
+This test simulates a more realistic server workload with moderate difficulty requests (30,000,000) arriving at regular intervals (600ms). The relatively long delay between requests means the server has ample time to complete each request before the next one arrives, limiting the potential for inter-request parallelism, as we will see.
 
 #### I) Specifications
 
@@ -238,11 +248,17 @@ When we compare the results to the first experiment (where requests were 10 time
 
 #### III) Analysis
 
-[todo analyse results]. On the second figure above, we can see that due to the non-ideal ratio between difficulty and delay, there are a lot of 'stairs' in the concurrency graph, indicating that the server is often idle waiting for new requests. This limits the potential speedup we can achieve with inter-request parallelism and highlights the need to split up high-difficulty requests using intra-request parallelism (see other experiments).
+The results show that all three server implementations perform **nearly identically**, with total execution times around 60-61 seconds and minimal differences in latency metrics. The parallel implementations provide essentially no benefit in this scenario, achieving only a marginal improvement in total time (~1.2 seconds, or 2%).
+
+This outcome is expected given the test parameters. With a 600ms delay between requests and mean request latencies around 615-637ms, each request typically completes just before or shortly after the next one arrives, causing **requests to be processed nearly sequentially** regardless of the server architecture. The concurrency timeline graph confirms this: the "staircase" pattern shows that the server frequently sits idle waiting for the next client connection, rather than processing multiple requests simultaneously.
+
+##### IV) Conclusion
+
+This test **highlights the fundamental limitation of inter-request parallelism**: it can only provide speedup **when multiple requests overlap in time**. On the second figure above, we can see that due to the non-ideal ratio between difficulty and delay, there are a lot of 'stairs' in the concurrency graph, indicating that the server is often idle waiting for new requests. This highlights the need to split up high-difficulty requests using intra-request parallelism (see other experiments).
 
 ### Test 4: Shorter-delay Milestone
 
-[todo: introduction] In the previous test, the delay between requests was quite high (600ms), which limited the potential speedup we could achieve with inter-request parallelism. In this test, we reduce the delay between requests to 60ms, to better saturate the server.
+In the previous test, the delay between requests was quite high (600ms), which limited the potential speedup we could achieve with inter-request parallelism. In this test, we reduce the delay between requests to 200ms (a 3x decrease) while keeping the same difficulty level, **creating significant overlap** between requests and allowing us to evaluate how well each server architecture handles higher concurrent load.
 
 #### I) Specifications
 
@@ -271,11 +287,27 @@ When we compare the results to the first experiment (where requests were 10 time
 
 #### III) Analysis
 
-[todo analyse results].
+By reducing the inter-request delay from 600ms to 200ms while keeping the same difficulty (and thus ~600ms processing time per request), we create a scenario where requests arrive much faster than they can be completed.
+
+The **synchronous** server shows essentially **identical** performance to Test 3 (61.93s vs 61.52s total time), as it processes requests sequentially regardless of how quickly they arrive. Its mean latency (619.12ms) and standard deviation (346.85ms) remain unchanged, confirming that the bottleneck is purely computational: it simply queues incoming requests and processes them one by one.
+
+The parallel implementations achieve approximately 1.94x speedup, completing all requests in ~32 seconds compared to ~62 seconds for the synchronous server. This **near-doubling of throughput** (from 1.61 to ~3.12 req/s) demonstrates effective use of the 4 available CPU cores to process multiple requests concurrently.
+
+However, the **multiprocess server exhibits catastrophic latency degradation**. Its mean latency of 11,175ms (over 11 seconds) and maximum latency of 23,439ms (over 23 seconds) represent a 18x and 20x increase respectively compared to the synchronous server. This occurs because the multiprocess server spawns a new process for every incoming connection without any concurrency control. This enormous number of processes overwhelm the scheduler, causing severe CPU contention.
+
+[TODO: explain why total time is still low despite high latencies?]
+
+The multithreaded server with thread pool performs far better, with mean latency of 1,256ms and maximum of 2,261ms. This is roughly 9x lower than the multiprocess server. While this is still approximately 2x higher than the synchronous server's latency, it represents a reasonable trade-off: the thread pool limits concurrency to 4 active requests at a time, allowing efficient parallel processing without overwhelming system resources. Requests queue in memory (which is fast) rather than all competing for CPU simultaneously.
+
+The concurrency timeline clearly shows that both parallel servers maintain high utilization throughout the test period, unlike the sequential pattern in Test 3. The multithreaded server shows consistent, controlled concurrency at the 4-thread level, while the multiprocess server's behavior reflects uncontrolled process explosion.
+
+#### IV) Conclusion
+
+This test decisively demonstrates that controlled parallelism (thread pool) vastly outperforms uncontrolled parallelism (fork-per-request) under realistic concurrent load. The multiprocess approach's simplicity becomes a critical liability when request arrival rate exceeds processing capacity.
 
 ### Test 5: One, single, big request
 
-[todo: introduction]
+This (and the following) test evaluates how each server implementation handles a single, computationally intensive request with no concurrency involved, evaluating the **pure processing overhead** of each architecture. This isolates the pure overhead costs of each architecture without any parallelism benefits.
 
 #### I) Specifications
 
@@ -298,11 +330,19 @@ When we compare the results to the first experiment (where requests were 10 time
 
 #### III) Analysis
 
-[todo analyse results]. On the figure above, we see the $\log_{10}$ of the request duration in milliseconds. We observe that the baseline server has the lowest duration, closely followed by the multithreaded server. The multiprocess server has the highest duration, due to the overhead of process creation and destruction. [todo elaborate].
+With only a single request, there is **no opportunity for inter-request parallelism**, so this **test reveals the pure overhead of each architecture**. The synchronous server and multithreaded server perform nearly identically (3765ms vs 3772ms, a difference of only 7ms or 0.2%). This negligible difference demonstrates that **the thread pool architecture, once initialized, adds minimal overhead** when actually processing work.
+
+The multiprocess server is slower at 3852ms, representing a 2.3% **overhead** (87ms) compared to the baseline. This overhead stems from the `fork()` system call, which **must copy the parent process's memory space and create a new process**, and the subsequent process **cleanup** via `exit()`.
+
+On the figure above, we see the $\log_{10}$ of the request duration in milliseconds. We observe that the baseline server has the lowest duration, closely followed by the multithreaded server. The multiprocess server has the highest duration, due to the overhead of process creation and destruction. The logarithmic scale makes the differences appear more pronounced than they are in absolute terms, but the ordering clearly demonstrates that `fork()` imposes measurable costs even for a single connection.
+
+#### IV) Conclusion
+
+This test confirms that when parallelism is not needed, the synchronous approach has the lowest overhead, followed closely by the thread pool approach (whose initialization cost is amortized across many requests), with the fork-per-request approach trailing due to its per-connection overhead.
 
 ### Test 5: One, single, small request
 
-[todo: introduction]
+This test examines the overhead of each architecture on a **single, extremely lightweight, request**. This represents a worst-case scenario for parallelization overhead, as the actual computation time is very short, making any architectural overhead highly visible.
 
 #### I) Specifications
 
@@ -324,12 +364,76 @@ When we compare the results to the first experiment (where requests were 10 time
 
 #### III) Analysis
 
-[todo analyse results]. On the figure above, we see the $\log_{10}$ of the request duration in milliseconds. We observe that the baseline server has the lowest duration, extremely closely followed by the multithreaded server. The multiprocess server has the highest duration, due to the overhead of process creation and destruction.
+With a 1000x reduction in difficulty compared to Test 4, the actual bruteforce computation now completes in approximately 5ms, making any architectural overhead highly visible. The synchronous server completes the request in 5.10ms, establishing the baseline for minimal overhead.
 
-Why is the multithreaded server slightly faster than the baseline here? Even though all three `server` implementations were ran on the same VM under similar conditions, small variations in CPU load and scheduling can lead to minor differences in execution time, which is especially noticeable for very short tasks. This noise caused the multithreaded server to appear slightly faster than the baseline in this specific test case.
+On the figure above, we see the $\log_{10}$ of the request duration in milliseconds. The baseline and multithreaded servers are essentially indistinguishable, while the multiprocess server is clearly separated, visually confirming its overhead penalty.
+
+The multithreaded server achieves 5.05ms, which is actually **slightly _faster_** than the synchronous baseline. This counterintuitive result is within **measurement noise** for such short durations. Even though all three server implementations were **run on the same VM under similar conditions**, small variations in CPU load and OS scheduling can lead to minor differences in execution time, which become especially noticeable for very short tasks. This sub-millisecond variation (0.05ms difference) is **statistically insignificant** and should be considered **equivalent performance**.
+
+The key takeaway is that the **thread pool adds no measurable overhead to request processing once initialized**.
+
+The multiprocess server takes 9.23ms, representing an 81% overhead (4.13ms additional time) compared to the baseline. For this lightweight request where the actual computation takes ~5ms, the `fork()` overhead of ~4ms nearly **_doubles_ the response time**. This dramatically illustrates the multiprocess architecture's inefficiency for small, fast requests: the process creation and destruction costs become the dominant factor.
+
+#### IV) Conclusion
+
+This test definitively shows that the **thread pool architecture has no practical overhead for individual requests regardless of their size**, while the **fork-per-request approach imposes significant fixed costs** that make it **unsuitable for handling lightweight or rapidly-arriving requests**.
 
 ## 6. Conclusion
 
-In this experiment, we successfully implemented inter-request parallelism using both multiprocessing and multithreading techniques. The multiprocess server provided simplicity and isolation but suffered from high overhead and poor scalability. In contrast, the multithreaded server offered high performance and resource efficiency, albeit at the cost of increased complexity due to shared state management.
+This experiment evaluated three server architectures for inter-request parallelism: a synchronous baseline, a fork-per-request multiprocess server, and a thread-pool-based multithreaded server. The results highlight several key trade-offs:
 
-[TODO: Summarize findings from the results and discuss trade-offs.]
+**Architecture Overhead:**
+
+-   The synchronous baseline server has the lowest per-request overhead but cannot leverage multiple CPU cores
+-   The multithreaded thread pool architecture adds virtually no overhead (~0-0.2%) to individual request processing while enabling parallelism
+-   The fork-per-request multiprocess architecture imposes significant fixed overhead (2-81% depending on request size) due to process creation and destruction costs
+
+**Parallelism Benefits:** When requests overlap in time (arrival rate exceeds processing rate), the parallel implementations provide substantial throughput improvements:
+
+-   Tests 2 and 4 demonstrated 1.9-2.0x speedup (near-perfect scaling on a 4-core system) when concurrent load was high
+-   Test 3 showed that parallelism provides no benefit when requests don't overlap (0.6s delay, 0.6s processing time)
+
+**Controlled vs. Uncontrolled Concurrency:** The most striking finding was the dramatic performance difference between controlled (thread pool) and uncontrolled (fork-per-request) parallelism:
+
+-   Under high concurrent load (Test 4), the multiprocess server exhibited catastrophic latency degradation (11-23 seconds mean/max latency) due to process explosion
+-   The thread pool maintained reasonable latency (1.3s mean) while achieving equivalent throughput by limiting concurrency to 4 active workers
+-   This demonstrates that blindly spawning a process/thread per request can severely harm performance. Bounded concurrency is essential.
+
+<!--
+## Trade-offs summary
+
+### Multiprocess Server (fork-per-request):
+
+-   ✓ Simple to implement (minimal changes from synchronous version)
+-   ✓ Complete process isolation (crashes don't affect other requests)
+-   ✓ No shared state or synchronization complexity
+-   ✓ Each process has independent memory space (no race conditions possible)
+-   ✗ High per-request overhead (4-87ms depending on request size)
+-   ✗ Catastrophic performance degradation under high load (18-20x latency increase)
+-   ✗ Poor scalability (cannot handle hundreds of concurrent connections)
+-   ✗ High memory usage (each process duplicates parent's memory)
+-   ✗ Expensive context switching between many processes
+-   Best for: Rarely-used services with strict isolation requirements, or systems where simplicity is paramount and performance is not critical
+
+### Multithreaded Server (thread pool):
+
+-   ✓ Near-zero per-request overhead once initialized
+-   ✓ Excellent performance under high concurrent load
+-   ✓ Bounded resource usage (never exceeds N worker threads)
+-   ✓ Graceful handling of overload conditions (queuing)
+-   ✓ Efficient scaling up to CPU core count
+-   ✗ Complex implementation (requires thread-safe queue, mutexes, condition variables)
+-   ✗ Shared memory requires careful synchronization (potential for race conditions)
+-   ✗ Debugging can be more challenging due to non-deterministic thread scheduling
+-   Best for: Production servers handling many concurrent requests, especially when request sizes vary
+
+### Synchronous Server:
+
+-   ✓ Simplest implementation (no concurrency primitives needed)
+-   ✓ Lowest per-request overhead
+-   ✓ Predictable, deterministic behavior
+-   ✓ Easy to debug and reason about
+-   ✗ Cannot utilize multiple CPU cores
+-   ✗ Head-of-line blocking (slow requests delay all others)
+-   ✗ Poor user experience under any concurrent load
+-   Best for: Single-user applications, testing/debugging, or scenarios where requests truly must be serialized -->
