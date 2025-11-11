@@ -259,60 +259,41 @@ void handleClientThreadTask(void *data){
 
 }
 
-void handleClientThreadTasks(void *data){
-	ClientRequestData* d = (ClientRequestData*) data;
-	int client_fd = d->client_fd;
-	uint8_t* requestBuff = d->requestBuff;
+void handleClientThreadTasks(void *data) {
+    ClientRequestData* d = (ClientRequestData*) data;
+    int client_fd = d->client_fd;
+    uint8_t* requestBuff = d->requestBuff;
 
-	RequestPacket req;
+    RequestPacket req;
+    memcpy(req.hash_be, requestBuff + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);
+    memcpy(&req.start_be, requestBuff + PACKET_REQUEST_START_OFFSET, PACKET_START_SIZE);
+    memcpy(&req.end_be, requestBuff + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE);
+    memcpy(&req.priority, requestBuff + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE);
 
-	// Copy the fields from the request buffer into the struct
-	memcpy(req.hash_be, requestBuff + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);	   // the first 32 bytes are the hash
-	memcpy(&req.start_be, requestBuff + PACKET_REQUEST_START_OFFSET, PACKET_START_SIZE);   // the next 8 bytes are the start
-	memcpy(&req.end_be, requestBuff + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE);		   // the next 8 bytes are the end
-	memcpy(&req.priority, requestBuff + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE); // the last byte is the priority
+    uint64_t start = be64toh(req.start_be);
+    uint64_t end = be64toh(req.end_be);
 
-	// Converts the start, end fields
-	//		from network byte order (big-endian)
-	// 		to the HOST's native byte order (which may be little-endian)
-	uint64_t start = be64toh(req.start_be);
-	uint64_t end = be64toh(req.end_be);
-
-	//! Note that req.hash is of type uint8_t[32]
-	// 	-> it is just an array of bytes, so no endianness conversion is needed
-	// 	-> the hash is always treated as a byte array
-
-	// Debug (print the start, end, priority values)
-	// printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
-	// 	   (unsigned long long)start,
-	// 	   (unsigned long long)end,
-	// 	   (unsigned)req.priority);
-
-	BruteForceData* bd = malloc(sizeof(BruteForceData));
+    BruteForceData* bd = malloc(sizeof(BruteForceData));
     pthread_mutex_init(&bd->lock, NULL);
     memcpy(bd->hash, req.hash_be, SHA256_DIGEST_LENGTH);
     bd->current = start;
     bd->end = end;
-    bd->chunk_size = 100000;
+	bd->priority = req.priority;
+    bd->chunkSize = 100000; // still used for chunk sizing
     bd->answer = 0;
     bd->found = 0;
     bd->active = 1;
     bd->client_fd = client_fd;
 
-    ThreadTask coordinator = {
+    ThreadTask dispatcher = {
         .type = BRUTEFORCE_TASK,
         .priority = req.priority,
-        .execute = bruteForceCoordinator,
+        .execute = bruteForceDispatcher,
         .data = bd,
-        .resumable = 1
+        .resumable = 0
     };
 
-    enqueueTask(coordinator);
-    
-    while (!bd->found && bd->current < bd->end && !higherPriorityExists(req.priority)) {
-        helpBruteForce(bd);
-    }
+    enqueueTask(dispatcher);
 
     free(d);
-
 }

@@ -22,5 +22,5 @@ void initQueue();
 void enqueueTask(ThreadTask task);
 ThreadTask dequeueTask();
 int higherPriorityExists(int currentPriority);
-
+void wakeUpAllWaitingThreads();
 #endif

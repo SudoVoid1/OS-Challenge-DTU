@@ -13,8 +13,9 @@ typedef struct {
     uint8_t hash[32];
     uint64_t current;
     uint64_t end;
-    uint64_t chunk_size;
+    uint64_t chunkSize;
     uint64_t answer;
+    int priority;
     int found;
     int client_fd;
     int active;

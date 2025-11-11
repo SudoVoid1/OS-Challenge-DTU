@@ -1,7 +1,8 @@
 #include "../include/messages.h"
 #include "../include/bruteforce.h"
 #include "../include/signals.h"
-
+#include "../include/utils.h"
+#include "../include/queue.h"
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.
  *
@@ -48,50 +49,58 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
     return 0; // not found
 }
 
-void bruteForceCoordinator(void* data) {
+/**
+ * @brief Coordinates a brute-force search across a numeric range to find a preimage matching a target hash.
+ *
+ * This function runs in a dedicated thread and repeatedly claims chunks of the search space from a shared
+ * BruteForceData structure. It checks for shutdown signals, task completion, and range exhaustion before
+ * attempting each chunk. If a matching preimage is found, it sends the result to the client, cleans up
+ * resources, and exits.
+ *
+ * @param data Pointer to a BruteForceData struct containing the search parameters, client socket, and shared state.
+ * @return void
+ */
+ void bruteForceDispatcher(void* data) {
     BruteForceData* bd = (BruteForceData*)data;
 
-    while (1) {
+    uint64_t total = bd->end - bd->current;
+    uint64_t chunkSize = bd->chunkSize;
+    uint64_t numOfChunks = (total + chunkSize - 1) / chunkSize;
 
-        if (atomic_load(&shutdown_requested)) {
-            printf("Coordinator thread=%lu exiting due to shutdown\n", (unsigned long)pthread_self());
-            break;
-        }
+    for (uint64_t i = 0; i < numOfChunks; i++) {
+        if (atomic_load(&shutdown_requested) || bd->found) break;
 
+        uint64_t chunkStart = bd->current + i * chunkSize;
+        uint64_t chunkEnd = (chunkStart + chunkSize < bd->end) ? chunkStart + chunkSize : bd->end;
 
-        pthread_mutex_lock(&bd->lock);
-        if (atomic_load(&shutdown_requested) || bd->found || bd->current >= bd->end || !bd->active) {
-            pthread_mutex_unlock(&bd->lock);
-            break;
-        }
+        BruteForceData* chunkData = malloc(sizeof(BruteForceData));
+        pthread_mutex_init(&chunkData->lock, NULL);
+        memcpy(chunkData->hash, bd->hash, SHA256_DIGEST_LENGTH);
+        chunkData->current = chunkStart;
+        chunkData->end = chunkEnd;
+        chunkData->chunkSize = chunkSize;
+        chunkData->answer = 0;
+        chunkData->found = 0;
+        chunkData->active = 1;
+        chunkData->client_fd = bd->client_fd;
 
-        uint64_t start = bd->current;
-        uint64_t chunk = bd->chunk_size;
-        bd->current += chunk;
-        pthread_mutex_unlock(&bd->lock);
-        printf("Helper thread=%lu processing chunk: fd=%d range=[%llu,%llu) \n",(unsigned long)pthread_self(), bd->client_fd, start, start + chunk);
-        uint64_t answer = 0;
-        int found = bruteforce_hash(start, start + chunk, bd->hash, &answer);
+        ThreadTask chunkTask = {
+            .type = BRUTEFORCE_TASK,
+            .priority = bd->priority,
+            .execute = helpBruteForce,
+            .data = chunkData,
+            .resumable = 1
+        };
 
-        if (found) {
-            pthread_mutex_lock(&bd->lock);
-            bd->answer = answer;
-            bd->found = 1;
-            bd->active = 0;
-
-            uint64_t answer_be = htobe64(answer);
-            send_n(bd->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
-            close(bd->client_fd);
-
-            pthread_mutex_unlock(&bd->lock);
-            pthread_mutex_destroy(&bd->lock);
-            free(bd);
-            break;
-        }
+        enqueueTask(chunkTask);
     }
-}
-void helpBruteForce(BruteForceData* bd) {
 
+    pthread_mutex_destroy(&bd->lock);
+    free(bd);
+}
+
+void helpBruteForce(void* data) {
+    BruteForceData* bd = (BruteForceData*) data;
     if (atomic_load(&shutdown_requested)) {
         printf("Helper thread=%lu exiting due to shutdown\n", (unsigned long)pthread_self());
         return;
@@ -104,7 +113,7 @@ void helpBruteForce(BruteForceData* bd) {
     }
 
     uint64_t start = bd->current;
-    uint64_t chunk = bd->chunk_size;
+    uint64_t chunk = bd->chunkSize;
     bd->current += chunk;
     pthread_mutex_unlock(&bd->lock);
 
