@@ -2,6 +2,7 @@
 #include <pthread.h>
 #include <stdatomic.h>
 #include "../include/threadPool.h"
+#include "../include/timelog.h"
 
 static ThreadTask queue[QUEUE_SIZE];
 static int numOfTasksInQueue = 0;
@@ -153,4 +154,7 @@ void wakeUpAllWaitingThreads() {
     pthread_mutex_lock(&lock);
     pthread_cond_broadcast(&taskReady);
     pthread_mutex_unlock(&lock);
+}
+void logQueueCapacity(const char *event){
+    log_queue_depth(g_logf, event, numOfTasksInQueue);
 }
