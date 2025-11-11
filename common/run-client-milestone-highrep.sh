@@ -4,6 +4,7 @@
 #
 
 PATHTOCOMMON=/home/vagrant/os-challenge-common
+# SERVER=192.168.101.10
 SERVER=192.168.101.10
 PORT=5003
 SEED=3435245
