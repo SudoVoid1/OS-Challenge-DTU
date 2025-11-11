@@ -1,4 +1,3 @@
-
 #ifndef MESSAGES_H
 #define MESSAGES_H
 
@@ -13,7 +12,9 @@
 #endif
 
 #include <openssl/sha.h>
+#ifndef OPENSSL_API_COMPAT
 #define OPENSSL_API_COMPAT 0x10100000L
+#endif
 
 #ifndef SHA256_DIGEST_LENGTH
 #define SHA256_DIGEST_LENGTH 32

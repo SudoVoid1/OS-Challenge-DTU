@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <pthread.h>
 #include <sys/types.h> // Needed for getpid()
+#include <inttypes.h>  // Add this include for PRIu64
 
 static inline uint64_t now_ns(void)
 {
@@ -121,7 +122,7 @@ static inline void log_dump_to_file(FILE *logf)
         for (uint32_t i = 0; i < node->count; i++)
         {
             log_entry_t *e = &node->entries_copy[i];
-            fprintf(logf, "%lu,%u,%llu,%llu,%llu,%llu\n",
+            fprintf(logf, "%lu,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
                     (unsigned long)e->tid,
                     e->priority,
                     e->start_ns,
@@ -195,7 +196,7 @@ static inline void log_request(FILE *logf, uint64_t answer, uint8_t p,
         return;
 
     // Simple, direct-to-file logging
-    fprintf(logf, "%lu,%u,%llu,%llu,%llu,%llu\n",
+    fprintf(logf, "%lu,%u,%" PRIu64 ",%" PRIu64 ",%" PRIu64 ",%" PRIu64 "\n",
             GET_WORKER_ID(), // This is the PID
             p,
             start_ns,
