@@ -14,8 +14,7 @@
  * @retval  1                   Found a matching preimage, stored in out_value.
  * @retval  0                   No matching preimage found in the given range.
  */
-int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACKET_HASH_SIZE], uint64_t *out_value)
-{
+int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACKET_HASH_SIZE], uint64_t *out_value){
     // Loop from start to end (not inclusive)
     for (uint64_t i = start; i < end; i++)
     {
@@ -50,14 +49,15 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
 }
 
 /**
- * @brief Coordinates a brute-force search across a numeric range to find a preimage matching a target hash.
+ * @brief Dynamically splits a bruteforce request into easier/smaller "chunks" (ie smaller search ranges) and enqueues into the queue
  *
- * This function runs in a dedicated thread and repeatedly claims chunks of the search space from a shared
- * BruteForceData structure. It checks for shutdown signals, task completion, and range exhaustion before
- * attempting each chunk. If a matching preimage is found, it sends the result to the client, cleans up
- * resources, and exits.
+ * This function acts as a dispatcher: it divides the numeric range [current, end) into fixed-size chunks,
+ * creates a new BruteForceData struct for each chunk, and enqueues a corresponding task into the thread pool.
+ * Each chunk task will independently attempt to find a preimage that matches the target hash.
+ * If any chunk finds the answer, all other tasks will exit early by checking the shared shutdown flag.
  *
- * @param data Pointer to a BruteForceData struct containing the search parameters, client socket, and shared state.
+ * @param data    A generic pointer with a BruteForceData struct containing the full search range and client metadata.
+ *       
  * @return void
  */
  void bruteForceDispatcher(void* data) {
@@ -68,13 +68,14 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
     uint64_t numOfChunks = (total + chunkSize - 1) / chunkSize;
 
     for (uint64_t i = 0; i < numOfChunks; i++) {
-        if (atomic_load(&shutdown_requested) || bd->found) break;
+        if (atomic_load(&shutdown_requested) || bd->found) break; // Early exit if shutdown or answer found
 
         uint64_t chunkStart = bd->current + i * chunkSize;
-        uint64_t chunkEnd = (chunkStart + chunkSize < bd->end) ? chunkStart + chunkSize : bd->end;
+        uint64_t chunkEnd = (chunkStart + chunkSize < bd->end) ? chunkStart + chunkSize : bd->end; // ensure that chunks cover the whole range [start, end)
 
         BruteForceData* chunkData = malloc(sizeof(BruteForceData));
-        pthread_mutex_init(&chunkData->lock, NULL);
+        pthread_mutex_init(&chunkData->lock, NULL); // init the mutex to prevent threads from interfering once taken
+        // Copy over all the request infomation, as well as, all the chunk information
         memcpy(chunkData->hash, bd->hash, SHA256_DIGEST_LENGTH);
         chunkData->current = chunkStart;
         chunkData->end = chunkEnd;
@@ -92,13 +93,22 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
             .resumable = 1
         };
 
-        enqueueTask(chunkTask);
+        enqueueTask(chunkTask); //Put the new chunk into the queue
     }
-
-    pthread_mutex_destroy(&bd->lock);
+    
+    // Destory the lock on the BruteForceData struct and free it (since its now divided into chunks in the queue)
+    pthread_mutex_destroy(&bd->lock); 
     free(bd);
 }
-
+/**
+ * @brief Executes a bruteforce over a the [start,end) values for a given chunk.
+ *
+ * If the hash is matched within the chunk, the result is sent to the client, 
+ * and the shared state is updated to signal completion for other chunks.
+ *
+ * @param bd    A generic pointer with a BruteForceData struct containing the chunk boundaries and shared job metadata.
+ * @return void
+**/
 void helpBruteForce(void* data) {
     BruteForceData* bd = (BruteForceData*) data;
     if (atomic_load(&shutdown_requested)) {
@@ -121,7 +131,7 @@ void helpBruteForce(void* data) {
     int found = bruteforce_hash(start, start + chunk, bd->hash, &answer);
 
     if (found) {
-        printf("Coordinator found answer: fd=%d answer=%llu \n",bd->client_fd, answer);
+        printf("A thread has found the answer: answer=%llu \n",answer);
         pthread_mutex_lock(&bd->lock);
         bd->answer = answer;
         bd->found = 1;

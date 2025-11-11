@@ -259,6 +259,15 @@ void handleClientThreadTask(void *data){
 
 }
 
+/**
+ * @brief 	Used by a thread to handle a client request and  send the corresponding bruteforcedata to a dispatcher.
+ *
+ * This function receives a pointer to a ClientRequestData struct from a queue. It then extracts all the relevant bruteforce information
+ * out of the request and sets up a dispatcher task to add to the queue.
+ *
+ * @param 	void* data 	A generic pointer that holds the ClientRequestData struct holding the fd and request data for a  clients request
+ * @return 	void	
+ */
 void handleClientThreadTasks(void *data) {
     ClientRequestData* d = (ClientRequestData*) data;
     int client_fd = d->client_fd;
@@ -279,7 +288,7 @@ void handleClientThreadTasks(void *data) {
     bd->current = start;
     bd->end = end;
 	bd->priority = req.priority;
-    bd->chunkSize = 100000; // still used for chunk sizing
+    bd->chunkSize = CHUNKSIZE; // constant that handles the default chunk size (can be modified in .h)
     bd->answer = 0;
     bd->found = 0;
     bd->active = 1;
@@ -295,5 +304,5 @@ void handleClientThreadTasks(void *data) {
 
     enqueueTask(dispatcher);
 
-    free(d);
+    free(d); // frees the client request as the important data has been passed on to the dispatcher
 }
