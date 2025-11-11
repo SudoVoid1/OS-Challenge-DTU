@@ -37,33 +37,30 @@ Metrics recorded:
 - **Thread Idle Time**: Each thread logs how long it waits for work between tasks. Idle duration is measured from the moment it starts waiting until it successfully dequeues a task.
 ---
 
-## 4.1 Results (Thread Specific Performance )
+## 4.1 Results (Thread Specific Performance)
 
 ### Uniform Priority + High Delay
 
 | Metric                     | Baseline | Thread Pool | Thread Pool + Chunking |
 |---------------------------|----------|-------------|-------------------------|
-
-| Max Queue Depth           | N/A     | TODO        | TODO                    |
-| Avg Thread Idle (%)       | TODO     | TODO        | TODO                    |
+| Max Queue Depth             | N/A      | 0        | 298      |
+| Avg Thread Idle (%)         | N/A      | 98.32%   | 86.73%   |
 
 ### Mixed Priority + Medium Delay
 
-
 | Metric                     | Baseline | Thread Pool | Thread Pool + Chunking |
 |---------------------------|----------|-------------|-------------------------|
-| Max Queue Depth           | N/A     | TODO        | TODO                    |
-| Avg Thread Idle (%)       | TODO     | TODO        | TODO                    |
+| Max Queue Depth             | N/A      | 0        | 300      |
+| Avg Thread Idle (%)         | N/A      | 88.80%   | 79.97%   |
 
 ### High Priority Spread + Short Delay
 
-
 | Metric                     | Baseline | Thread Pool | Thread Pool + Chunking |
 |---------------------------|----------|-------------|-------------------------|
-| Max Queue Depth           | N/A     | TODO        | TODO                    |
-| Avg Thread Idle (%)       | TODO     | TODO        | TODO                    |
----
+| Max Queue Depth             | N/A      | 0        | 299      |
+| Avg Thread Idle (%)         | N/A      | 74.34%   | 68.04%   |
 
+---
 ## Visualizations (Threading Performance)
 
 ### Uniform Priority + High Delay
@@ -72,10 +69,10 @@ Metrics recorded:
     - ![Image](image/uniform-queue-depth-comparison.png)
 
 - **Thread Idle Time**
-    - ![Image](image/uniform-idle-time-comparison.png)
+    - ![Image](image/uniformspread-idle-time-comparison.png)
 
 ### Mixed Priority + Medium Delay
-
+**Note the baseline implemenation doesn't have any idle time or a queue, thus it stays at 0 throughout.**
 - **Queue Depth Over Time**
     - ![Image](image/mixedspread-queue-depth-comparison.png)
 
