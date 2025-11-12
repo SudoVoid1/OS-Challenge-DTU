@@ -45,21 +45,21 @@ Metrics recorded:
 
 | Metric                     | Baseline | Thread Pool | Thread Pool + Chunking |
 |---------------------------|----------|-------------|-------------------------|
-| Max Queue Depth             | N/A      | 0        | 298      |
+| Max Queue Depth             | N/A      | 1        | 298      |
 | Avg Thread Idle (%)         | N/A      | 98.32%   | 86.73%   |
 
 ### Mixed Priority + Medium Delay
 
 | Metric                     | Baseline | Thread Pool | Thread Pool + Chunking |
 |---------------------------|----------|-------------|-------------------------|
-| Max Queue Depth             | N/A      | 0        | 300      |
+| Max Queue Depth             | N/A      | 1        | 300      |
 | Avg Thread Idle (%)         | N/A      | 88.80%   | 79.97%   |
 
 ### High Priority Spread + Short Delay
 
 | Metric                     | Baseline | Thread Pool | Thread Pool + Chunking |
 |---------------------------|----------|-------------|-------------------------|
-| Max Queue Depth             | N/A      | 0        | 299      |
+| Max Queue Depth             | N/A      | 1        | 299      |
 | Avg Thread Idle (%)         | N/A      | 74.34%   | 68.04%   |
 
 ---
@@ -68,7 +68,7 @@ Metrics recorded:
 ### Uniform Priority + High Delay
 
 - **Queue Depth Over Time**
-    - ![Image](image/uniform-queue-depth-comparison.png)
+    - ![Image](image/uniformspread-queue-depth-comparison.png)
 
 - **Thread Idle Time**
     - ![Image](image/uniformspread-idle-time-comparison.png)
@@ -120,7 +120,7 @@ Metrics recorded:
 ---
 
 ## 5. Analysis
-
+- **Chunking bruteforce tasks vastly increased the depth of the queue**, however once a answer was found many tasks early exit the queue causing minimial overhead.
 - **Chunking bruteforce tasks further improved responsiveness**, especially under short-delay, high-priority-spread conditions.
 - **Thread idle time decreased** as request pacing increased, indicating better utilization.
 - **Baseline performance degraded** under fast, heavy load due to its single-threaded bottleneck.
@@ -130,4 +130,4 @@ Metrics recorded:
 
 ## 6. Conclusion
 
-This experiment shows that introducing a thread pool significantly improves system responsiveness and throughput. Chunking bruteforce tasks further enhances performance by enabling finer-grained scheduling and better thread utilization. These benefits are most pronounced under short-delay, high-priority-spread conditions, but even in low-load scenarios, chunking introduces minimal overhead and improves fairness and responsiveness.
+This experiment shows that introducing a thread pool significantly improves system responsiveness and throughput. By further breaking up bruteforce tasks into smaller chunks, thread ulitlization increased and request were able to be solved much faster. As such, the experiment shows that under short-delay, high-priority-spread conditions breaking up tasks into smaller chunks and completing them in the order of priority decreases the weighted latency. Although, even in high-delay, low-priority-spread scenarios, chunking introduces minimal overhead against the baseline implementation.
