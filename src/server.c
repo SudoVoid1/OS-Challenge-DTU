@@ -4,9 +4,9 @@
 #include "../include/socketSetup.h"
 #include "../include/threadPool.h"
 
-
 static volatile sig_atomic_t should_exit = 0;
 volatile atomic_int shutdown_requested;
+
 // Global log file handle for request timing (opened in main)
 FILE *g_logf = NULL;
 
@@ -171,14 +171,11 @@ int main(int argc, char *argv[])
             continue;
         }
 
-        if(handleRequest(client_fd) < 0){
+        if (handleRequest(client_fd) < 0)
+        {
             perror("client");
             exit(EXIT_FAILURE);
         }
-        
-        
-        // Close the client socket after handling
-        // close(client_fd);
     }
 
     // Should_EXIT is true
