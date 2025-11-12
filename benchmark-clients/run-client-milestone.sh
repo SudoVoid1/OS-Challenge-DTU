@@ -5,7 +5,7 @@
 
 # path is the current folder
 PATHTOCOMMON=../common
-SERVER=localhost
+SERVER=192.168.101.10 # server vm
 PORT=5003
 SEED=3435245
 TOTAL=100

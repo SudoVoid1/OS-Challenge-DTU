@@ -8,3 +8,5 @@
 ../performance/*.csv
 
 **/server
+experiments/3-Interrequest-Parallelism/server_mp
+experiments/3-Interrequest-Parallelism/server_pool
