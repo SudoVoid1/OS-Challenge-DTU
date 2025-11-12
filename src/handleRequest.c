@@ -17,7 +17,7 @@ static void processClientConnection(void *data)
     ClientRequestData *requestData = (ClientRequestData *)data;
     int client_fd = requestData->client_fd;
 
-    // --- MOVED BLOCKING CALL ---
+    // --- FIX VINCENT: MOVED BLOCKING CALL ---
     // Read request from client (this blocks, but now on a worker thread)
     uint8_t requestBuffer[PACKET_REQUEST_SIZE];
     ssize_t got = recv_n(client_fd, requestBuffer, PACKET_REQUEST_SIZE);
@@ -71,8 +71,8 @@ int handleRequest(int client_fd)
         return -2;
     }
 
-    // --- MODIFIED ---
-    // We *only* store the client_fd.
+    // --- FIX VINCENT ---
+    // We only store the client_fd.
     // The buffer will be filled by the worker thread.
     requestData->client_fd = client_fd;
 

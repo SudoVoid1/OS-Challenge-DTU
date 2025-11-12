@@ -7,10 +7,12 @@
 // Thread-local SHA256 context to avoid contention
 __thread SHA256_CTX g_thread_ctx;
 
+// Define a manageable batch size
+// TODO: Tune this value based on some tests
+#define MAX_CHUNKS_PER_DISPATCH 1000
+
 /**
  * @brief   Brute-force search for a preimage that hashes to the target hash.
- *
- * (This function is unchanged)
  *
  * @param   start               The starting value (inclusive) for the search.
  * @param   end                 The ending value (exclusive) for the search.
@@ -31,6 +33,7 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
         // The input to SHA-256 must be little-endian
         uint64_t attempt_LE = htole64(i);
 
+        // --- FIX VINCENT: ---
         // Use the three-step API instead of SHA256()
         SHA256_Init(&g_thread_ctx);
         SHA256_Update(&g_thread_ctx, (uint8_t *)&attempt_LE, sizeof(attempt_LE));
@@ -50,15 +53,15 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
 /**
  * @brief   REFACTORED: Splits a bruteforce request into chunks and enqueues them *in batches*.
  *
- * This function no longer loops through all chunks. It dispatches one
- * manageable batch of chunks (MAX_CHUNKS_PER_DISPATCH) and then re-enqueues
- * itself to handle the *next* batch. This prevents it from
+ * FIX VINCENT:
+ * This function no longer loops through ALL chunks. It dispatches ONE
+ * manageable BATCH of chunks (MAX_CHUNKS_PER_DISPATCH) and then re-enqueues
+ * itself to handle the next batch. This prevents it from
  * monopolizing a worker thread and flooding the queue.
  *
  * @param   void* data      A generic pointer to a BruteForceData struct.
  * @return  void
  */
-#define MAX_CHUNKS_PER_DISPATCH 1000 // Define a manageable batch size
 
 void bruteForceDispatcher(void *data)
 {
@@ -66,7 +69,7 @@ void bruteForceDispatcher(void *data)
     BruteForceData *dispatcherData = (BruteForceData *)data;
     BruteForceRequest *req = dispatcherData->request;
 
-    // --- REFACTORED BATCHING LOGIC ---
+    // --- FIX VINCENT: REFACTORED BATCHING LOGIC ---
 
     // Check for shutdown or if answer was found by another task
     if (atomic_load(&shutdown_requested) || atomic_load(&req->found))
@@ -124,7 +127,8 @@ void bruteForceDispatcher(void *data)
 
     if (next_start < end && !atomic_load(&shutdown_requested) && !atomic_load(&req->found))
     {
-        // More work to do. Re-enqueue this dispatcher for the *next* batch.
+        // More work to do.
+        // -> Re-enqueue this dispatcher for the next batch.
 
         // Update the starting point for the *next* batch
         dispatcherData->current = next_start;
@@ -148,7 +152,6 @@ void bruteForceDispatcher(void *data)
 /**
  * @brief Executes a bruteforce over a the [start,end) values for a given chunk.
  *
- * (This function is unchanged)
  *
  * @param bd    A generic pointer with a BruteForceData struct containing the chunk boundaries and shared job metadata.
  * @return void

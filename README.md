@@ -728,3 +728,49 @@ _Conducted by Daniel Lamb_
 In this experiment, we explore the implementation of priority scheduling to manage client requests based on their assigned priority levels.
 
 TODO.
+
+---
+
+## Fixes in final implementation
+
+_Conducted by Vincent Van Schependom (**s251739**)_
+
+Lucas' multithreaded server was experiencing two major "freezing" issues. I identified two distinct bottlenecks and implemented solutions for each.
+
+### 1. First Problem: The "Big Request" Freeze (Dispatcher Bottleneck)
+
+#### What Was Wrong?
+
+When the server received a big (large number of requests) and hard (large bruteforce range) client request, it would become unresponsive.
+
+-   **Cause:** A single worker thread would execute `bruteForceDispatcher`, which then entered a massive `for` loop to create and enqueue _all_ (potentially a really large number) of the work chunks at once.
+-   **Effect:** This one thread **hijacked the queue's mutex**, constantly locking it to add new tasks. This created extreme **lock contention**, preventing other worker threads from dequeuing tasks. It also flooded the queue, **starving** any new client requests that came in.
+
+#### How I Fixed It
+
+I refactored `bruteForceDispatcher` in `bruteforce.c` to work in batches.
+
+1.  I defined a `MAX_CHUNKS_PER_DISPATCH` to limit the work done in one go.
+2.  The dispatcher now enqueues just **one batch** of chunks, instead of all chunks at once.
+3.  If more work remains, it **re-enqueues itself** with an updated starting point for the _next_ batch.
+4.  This breaks the monolithic task (i.e. the massive `for` loop), frees the worker thread, and releases the queue lock, allowing other tasks (like new client requests) to be processed fairly.
+
+### 2. Second Problem: The "Slow Client" Freeze (Main Thread Blocking)
+
+#### What Was Wrong?
+
+The server would also freeze if a slow client connected but never sent any data.
+
+-   **Cause:** The `main` server thread (the one responsible for `accept()`) was calling `handleRequest`. This function immediately called the **blocking I/O** function `recv_n` to get the 49-byte request.
+-   **Effect:** If a client connected but never sent its data, the `main` thread would get stuck inside `recv_n` _forever_. Since the `main` thread was blocked, it could no longer call `accept()`, and the entire server stopped accepting **any new connections**.
+
+#### How I Fixed It
+
+I refactored `handleRequest.c` to move all blocking I/O off the main thread.
+
+1.  The `main` thread's `handleRequest` function is now 100% non-blocking. It _only_ creates a `ClientRequestData` struct and enqueues a new, simple task (`processClientConnection`) containing the `client_fd`.
+2.  A **worker thread** from the pool picks up this initial task.
+3.  This worker thread (not the main thread) is now responsible for calling the blocking `recv_n`.
+4.  Once the worker successfully reads the data, _it_ then enqueues the _actual_ processing task (`handleClientThreadTasks`).
+
+This change ensures the `main` thread is never blocked and is always free to accept new client connections.
