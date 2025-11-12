@@ -1,8 +1,7 @@
 #ifndef UTILS_H
 #define UTILS_H
 
-#include <stdint.h>
-#include <sys/types.h>
+#include "common.h"
 
 //Takes in the fd for the client connection, a buffer to STORE the bytes in, the AMOUNT of bytes to read from the client
 ssize_t recv_n(int fd, void *buf, size_t n); 
