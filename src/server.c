@@ -1,27 +1,12 @@
-#include <stdlib.h>
-#include <stdio.h>
-#include <stdint.h>
-#include <string.h>
-#include <errno.h>
-#include <signal.h>
-#include <sys/socket.h>
-#include <sys/types.h>
-#include <sys/wait.h>
-
-// POSIX standard functions
-#include <unistd.h>
-#include <arpa/inet.h>
-#include <netinet/in.h>
-
 // Headers created by us
-#include "include/handleClient.h"
-#include "include/socketSetup.h"
-#include "include/utils.h"
+#include "../include/handleRequest.h"
+#include "../include/queue.h"
+#include "../include/socketSetup.h"
+#include "../include/threadPool.h"
 
-// provided by Xefa
-#include "include/messages.h"
 
 static volatile sig_atomic_t should_exit = 0;
+volatile atomic_int shutdown_requested;
 // Global log file handle for request timing (opened in main)
 FILE *g_logf = NULL;
 
@@ -36,6 +21,7 @@ static void handle_exit(int signum)
 {
     (void)signum;    // voids the original signal, preventing it from killing the server immediately
     should_exit = 1; // instead changes the flag and allows the server to clean up
+    shutdown_requested = 1;
 }
 
 /**
@@ -140,6 +126,13 @@ int main(int argc, char *argv[])
             fprintf(g_logf, "thread,priority,start_ns,end_ns,duration_ns,answer\n");
     }
 
+    // Initializes the priority queue for requests
+    initQueue();
+
+    // Initializes the thread pool
+    createThreadPool();
+    shutdown_requested = 0;
+
     // Create the listening socket and
     // bind it to the argument (or default) port.
     int server_socket_fd = create_listening_socket(port);
@@ -178,15 +171,14 @@ int main(int argc, char *argv[])
             continue;
         }
 
-        // Handle the client
-        if (handle_client(client_fd, client_address) < 0)
-        {
+        if(handleRequest(client_fd) < 0){
             perror("client");
             exit(EXIT_FAILURE);
         }
-
+        
+        
         // Close the client socket after handling
-        close(client_fd);
+        // close(client_fd);
     }
 
     // Should_EXIT is true
@@ -194,12 +186,14 @@ int main(int argc, char *argv[])
     //      --> clean up
     close(server_socket_fd);
 
+    // Free memory for threads when server shuts down
+    cleanUpThreads();
+
     // Close log file if opened
     if (g_logf)
         fclose(g_logf);
-
     // Debug
-    // printf("\nServer shutting down.\n");
+    printf("\nServer shutting down.\n");
 
     // Clean up resources and exit
     return EXIT_SUCCESS;

@@ -1,10 +1,4 @@
 #include "../include/socketSetup.h"
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <stdio.h>
-#include <string.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 /**
  * @brief 	Create a listening socket object and bind it to the specified port.
