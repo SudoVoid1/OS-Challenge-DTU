@@ -66,20 +66,13 @@ os-challenge-bruteforcebrigade/
 │   └── utils.h                     # utility function declarations
 │
 ├── experiments/                    # each experiment has its own folder
-│   ├── 1-baseline/
-│   │   └── ...                     # To be completed.
-│   ├── 2-caching/
-│   │   └── ...                     # To be completed.
-│   ├── 3-multiprocess/
-│   │   └── ...                     # To be completed.
-│   ├── 4-multithreading/
-│   │   └── ...                     # To be completed.
-│   ├── 5-priority/
-│   │   └── ...                     # To be completed.
-│   ├── 6-producer-consumer/
-│   │   └── ...                     # To be completed.
-│   └── 7-multiprocessor/
-│       └── ...                     # To be completed.
+│   ├── 1-Baseline/
+│   ├── 2-Caching-Hashmap/
+│   ├── 2-Caching-Hashmap-BloomFilter/
+│   ├── 3-InterRequest-Parallelism/
+│   ├── 4-Multithreading-Pool/
+│   ├── 4-Multithreading-Pool-Utilize-Idle/
+│   └── 5-Priority/
 │
 └── images/                         # images for README.md
 ```
@@ -278,11 +271,15 @@ To enable this logging, pass the optional string `log` as a second argument when
 ./server <port> log
 ```
 
+---
+
 ### Experiment 1: _Baseline performance_
 
 _Conducted by Vincent Van Schependom (**s251739**)_
 
 TODO.
+
+---
 
 ### Experiment 2a: _Caching with a Hashmap_
 
@@ -290,11 +287,15 @@ _Conducted by Lucas Kemmer (**s252278**)_
 
 TODO.
 
+---
+
 ### Experiment 2b: _Caching with a Bloom Filter_
 
 _Conducted by Lucas Kemmer (**s252278**)_
 
 TODO.
+
+---
 
 ### Experiment 3: _Per-request Parallelism_
 
@@ -698,6 +699,8 @@ This experiment evaluated three server architectures for inter-request paralleli
 -   The thread pool maintained reasonable latency (1.3s mean) while achieving equivalent throughput by limiting concurrency to 4 active workers
 -   This demonstrates that blindly spawning a process/thread per request can severely harm performance. Bounded concurrency is essential.
 
+---
+
 ### Experiment 4a: _Multithreading_
 
 _Conducted by Lukas Kemmer (**s252278**)_
@@ -706,6 +709,8 @@ In this experiment, we investigate the use of multithreading to handle concurren
 
 TODO.
 
+---
+
 ### Experiment 4b: _Multithreading for Within-request Parallelism_
 
 _Conducted by Lukas Kemmer (**s252278**)_
@@ -713,6 +718,8 @@ _Conducted by Lukas Kemmer (**s252278**)_
 In this experiment, we explore the implementation of within-request parallelism to distribute the workload of a single client request across multiple threads.
 
 TODO.
+
+---
 
 ### Experiment 5: _Priority Scheduling_
 
