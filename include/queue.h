@@ -5,16 +5,18 @@
 
 #define QUEUE_SIZE 1024
 
-typedef enum{
+typedef enum
+{
     CLIENT_TASK,
     BRUTEFORCE_TASK
 } TaskType;
 
-typedef struct{
+typedef struct
+{
     TaskType type;
     int priority;
-    void (*execute)(void*);
-    void* data;
+    void (*execute)(void *); // Function pointer to the task execution function
+    void *data;
     int resumable;
 } ThreadTask;
 

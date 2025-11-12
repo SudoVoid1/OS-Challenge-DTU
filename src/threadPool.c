@@ -6,51 +6,81 @@
 
 ThreadPool g_threadPool;
 
-void* workTask(void* arg) {
-    long threadId = *(long*)arg;
+/**
+ * @brief The routine that each worker thread runs to process tasks from the queue.
+ *
+ * @param arg A pointer to the thread ID (long*)
+ * @return void*
+ */
+void *workTask(void *arg)
+{
+
+    // cast arg to long threadId
+    long threadId = *(long *)arg;
+    // free the arg memory
     free(arg);
 
-    while (!atomic_load(&shutdown_requested)) {
-        
+    // Main worker loop
+    while (!atomic_load(&shutdown_requested))
+    {
+
+        // Log idle time
         uint64_t idle_start = now_ns();
         ThreadTask t = dequeueTask();
         uint64_t idle_end = now_ns();
         log_thread_idle(g_logf, threadId, idle_start, idle_end);
-    
-        if (t.execute == NULL) break;
 
-        if (higherPriorityExists(t.priority) && t.resumable) {
+        // If sentinel task received, exit
+        if (t.execute == NULL)
+            break;
+
+        // If a higher priority task exists, re-enqueue this task if resumable
+        if (higherPriorityExists(t.priority) && t.resumable)
+        {
             enqueueTask(t);
             continue;
         }
 
-        t.execute(t.data); 
+        // Execute the task
+        t.execute(t.data);
     }
     printf("[Thread %lu] Exiting workTask\n", (unsigned long)pthread_self());
     return NULL;
 }
 
-
 /**
  * @brief  Creates a thread pool for the server to use based on the amount of available processors.
- *  
- * @return  void            
+ *
+ * @return  void
  */
- void createThreadPool() {
-    atomic_store(&shutdown_requested, 0);
-    long num_cores = sysconf(_SC_NPROCESSORS_ONLN); // Gets the amount of CPU cores available to use
-    if (num_cores < 1) num_cores = 1; // Fallback to 1 if error
+void createThreadPool()
+{
 
-    // Allocates the correspondiong amount of threads
+    // Initialize shutdown flag
+    atomic_store(&shutdown_requested, 0);
+
+    // Get number of available processors
+    long num_cores = sysconf(_SC_NPROCESSORS_ONLN);
+    printf("Detected %ld CPU cores\n", num_cores);
+
+    if (num_cores < 4)
+    {
+        printf("Warning: Detected less than 4 CPU cores, defaulting to 4 threads (like the Vagrantfile describes).\n");
+        num_cores = 4; // Fallback to 4 if error
+    }
+
+    // Allocates the corresponding amount of threads
     g_threadPool.num_workers = num_cores;
     g_threadPool.workers = malloc(sizeof(pthread_t) * num_cores);
 
-    for (long i = 0; i < num_cores; i++) {
-        long* threadID = malloc(sizeof(long));
+    // Create each worker thread
+    for (long i = 0; i < num_cores; i++)
+    {
+        long *threadID = malloc(sizeof(long));
         *threadID = i;
-        //Creates the threads with the thread routine define in workTask.
+        // Creates the threads with the thread routine define in workTask.
         /*
-            pthread_create takes 
+            pthread_create takes
                 - A pointer to a pthread_t variable to store the thread id (allocated above with malloc)
                 - Thread attributes (none in this case)
                 - A function pointer to a thread routine
@@ -63,13 +93,15 @@ void* workTask(void* arg) {
 
 /**
  * @brief  Signals to the threads to shutdown and then join them all to be free'd
- *  
- * @return  void            
+ *
+ * @return  void
  */
- void cleanUpThreads() {
+void cleanUpThreads()
+{
     atomic_store(&shutdown_requested, 1);
     wakeUpAllWaitingThreads();
-    for (long i = 0; i < g_threadPool.num_workers; i++) {
+    for (long i = 0; i < g_threadPool.num_workers; i++)
+    {
         pthread_join(g_threadPool.workers[i], NULL);
     }
     printf("\nServer joined all the threads.\n");

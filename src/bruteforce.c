@@ -75,9 +75,13 @@ int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACK
 
 void bruteForceDispatcher(void *data)
 {
+    // Pointer to full search range BruteForceData struct
     BruteForceData *dispatcherData = (BruteForceData *)data;
+
+    // Get the shared request pointer
     BruteForceRequest *req = dispatcherData->request;
 
+    // Calculate number of chunks needed
     uint64_t total = dispatcherData->end - dispatcherData->current;
     uint64_t chunkSize = dispatcherData->chunkSize;
     uint64_t numChunks = (total + chunkSize - 1) / chunkSize;
@@ -85,6 +89,8 @@ void bruteForceDispatcher(void *data)
     // Creating new requests with smaller chunks
     for (uint64_t i = 0; i < numChunks; i++)
     {
+
+        // If shutdown is requested or answer already found, stop dispatching
         if (atomic_load(&shutdown_requested) || atomic_load(&req->found))
             break;
 
@@ -93,19 +99,20 @@ void bruteForceDispatcher(void *data)
                                 ? chunkStart + chunkSize
                                 : dispatcherData->end;
 
+        // Create the actual chunk data
         BruteForceData *chunk = malloc(sizeof(BruteForceData));
         chunk->current = chunkStart;
         chunk->end = chunkEnd;
         chunk->chunkSize = chunkSize;
         chunk->request = req;
 
+        // Enqueue the chunk as a new task
         ThreadTask task = {
             .type = BRUTEFORCE_TASK,
             .priority = req->priority,
             .execute = helpBruteForce,
             .data = chunk,
             .resumable = 1};
-
         enqueueTask(task);
     }
 
@@ -124,7 +131,9 @@ void bruteForceDispatcher(void *data)
  **/
 void helpBruteForce(void *data)
 {
+    // Cast the generic pointer to BruteForceData
     BruteForceData *bd = (BruteForceData *)data;
+    // Get the shared request pointer
     BruteForceRequest *req = bd->request;
 
     if (atomic_load(&shutdown_requested) || atomic_load(&req->found) || !req->active)
@@ -138,19 +147,29 @@ void helpBruteForce(void *data)
 
     if (found)
     {
+        // Lock the request to safely update shared state
         pthread_mutex_lock(&req->lock);
+
+        // Double-check if another chunk has already found the answer
         if (!atomic_load(&req->found))
         {
+            // Update shared state
             req->answer = answer;
             atomic_store(&req->found, 1);
             req->active = 0;
 
+            // Send the answer to the client
             uint64_t answer_be = htobe64(answer);
             send_n(req->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+
+            // Close the client connection
             close(req->client_fd);
         }
+
+        // Unlock the request
         pthread_mutex_unlock(&req->lock);
     }
 
+    // Free the chunk brute force data
     free(bd);
 }

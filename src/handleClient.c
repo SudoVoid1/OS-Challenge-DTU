@@ -28,7 +28,8 @@ extern FILE *g_logf;
  * @retval 	-1 				on failure to read the request or if the request is incomplete
  * @retval 	-2 				on failure to send the response or if the response is incomplete
  */
-int handle_client(int client_fd, struct sockaddr_in client_address){
+int handle_client(int client_fd, struct sockaddr_in client_address)
+{
 	// Store client ip in string of length INET_ADDRSTRLEN
 	// 		-> INET_ADDRSTRLEN is defined in <netinet/in.h> and is 16 bytes
 	// 		-> Enough to hold an IPv4 address in dotted-decimal notation plus null terminator
@@ -67,16 +68,6 @@ int handle_client(int client_fd, struct sockaddr_in client_address){
 		return -1;
 	}
 
-	// Debug: print received hash
-	// printf("##### HANDLE REQUEST #####\n");
-	// printf("Received request for hash: ");
-	// for (int i = 0; i < PACKET_HASH_SIZE; i++)
-	// {
-	// 	printf("%02x", request_buf[i]);
-	// }
-	// printf("\n");
-	// end debug
-
 	// At this point the request_buf is holding all 49 bytes of the request from the client.
 	// 		--> we split up the request into its components using a struct
 	// 		--> this makes it easier to work with the data
@@ -99,12 +90,6 @@ int handle_client(int client_fd, struct sockaddr_in client_address){
 	//! Note that req.hash is of type uint8_t[32]
 	// 	-> it is just an array of bytes, so no endianness conversion is needed
 	// 	-> the hash is always treated as a byte array
-
-	// Debug (print the start, end, priority values)
-	// printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
-	// 	   (unsigned long long)start,
-	// 	   (unsigned long long)end,
-	// 	   (unsigned)req.priority);
 
 	// Unsigned 64-bit integer to hold the answer
 	// 		(found preimage that was used to generate the SHA-256 hash)
@@ -141,7 +126,7 @@ int handle_client(int client_fd, struct sockaddr_in client_address){
 	//		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
 	//		-> it returns the number of bytes sent, or -1 on error
 	ssize_t sent = send_n(client_fd, &answer_be, PACKET_RESPONSE_SIZE);
-	
+
 	// Number of bytes sent is not correct
 	if (sent != PACKET_RESPONSE_SIZE)
 	{
@@ -171,12 +156,13 @@ int handle_client(int client_fd, struct sockaddr_in client_address){
  * So the result is not returned by this function, but sent to the client instead.
  *
  * @param 	ClientRequestData 	A struct that holds the fd and request data a clients request
- * @return 	void	
+ * @return 	void
  */
-void handleClientThreadTask(void *data){
-	ClientRequestData* d = (ClientRequestData*) data;
+void handleClientThreadTask(void *data)
+{
+	ClientRequestData *d = (ClientRequestData *)data;
 	int client_fd = d->client_fd;
-	uint8_t* requestBuff = d->requestBuff;
+	uint8_t *requestBuff = d->requestBuff;
 
 	RequestPacket req;
 
@@ -195,12 +181,6 @@ void handleClientThreadTask(void *data){
 	//! Note that req.hash is of type uint8_t[32]
 	// 	-> it is just an array of bytes, so no endianness conversion is needed
 	// 	-> the hash is always treated as a byte array
-
-	// Debug (print the start, end, priority values)
-	// printf("Bruteforcing request from: start=%llu end=%llu p=%u\n",
-	// 	   (unsigned long long)start,
-	// 	   (unsigned long long)end,
-	// 	   (unsigned)req.priority);
 
 	// Unsigned 64-bit integer to hold the answer
 	// 		(found preimage that was used to generate the SHA-256 hash)
@@ -237,7 +217,7 @@ void handleClientThreadTask(void *data){
 	//		-> it ensures that exactly n bytes (=PACKET_RESPONSE_SIZE) are sent
 	//		-> it returns the number of bytes sent, or -1 on error
 	ssize_t sent = send_n(client_fd, &answer_be, PACKET_RESPONSE_SIZE);
-	
+
 	// Number of bytes sent is not correct
 	if (sent != PACKET_RESPONSE_SIZE)
 	{
@@ -256,7 +236,6 @@ void handleClientThreadTask(void *data){
 	close(client_fd);
 	free(d);
 	return;
-
 }
 
 /**
@@ -264,29 +243,31 @@ void handleClientThreadTask(void *data){
  *
  * This function is invoked by a thread to handle a client request. The function extracts the
  * requested parameters (hash, start, end, and priority), inits a shared BruteForceRequest struct to hold
- * coordination state, and wraps it in a BruteForceData struct to be used by the dispatcher function. 
+ * coordination state, and wraps it in a BruteForceData struct to be used by the dispatcher function.
  *
  * @param void* data 	A generic pointer to a ClientRequestData struct containing the client's fd and request.
  * @return void
  */
-void handleClientThreadTasks(void *data) {
-	ClientRequestData* d = (ClientRequestData*) data;
+void handleClientThreadTasks(void *data)
+{
+	ClientRequestData *d = (ClientRequestData *)data;
 	int client_fd = d->client_fd;
-	uint8_t* requestBuff = d->requestBuff;
-	
+	uint8_t *requestBuff = d->requestBuff;
+
 	// Parse request fields from buffer
 	RequestPacket req;
 	memcpy(req.hash_be, requestBuff + PACKET_REQUEST_HASH_OFFSET, PACKET_HASH_SIZE);
 	memcpy(&req.start_be, requestBuff + PACKET_REQUEST_START_OFFSET, PACKET_START_SIZE);
 	memcpy(&req.end_be, requestBuff + PACKET_REQUEST_END_OFFSET, PACKET_END_SIZE);
 	memcpy(&req.priority, requestBuff + PACKET_REQUEST_PRIO_OFFSET, PACKET_PRIORITY_SIZE);
-	
+
 	uint64_t start = be64toh(req.start_be);
 	uint64_t end = be64toh(req.end_be);
-	
+
 	// Allocate and initialize shared request state
-	BruteForceRequest* request = malloc(sizeof(BruteForceRequest));
-	if (!request) {
+	BruteForceRequest *request = malloc(sizeof(BruteForceRequest));
+	if (!request)
+	{
 		close(client_fd);
 		free(d);
 		return;
@@ -301,31 +282,31 @@ void handleClientThreadTasks(void *data) {
 	request->answer = 0;
 	atomic_store(&request->found, 0);
 	request->active = 1;
-	
+
 	// Wrap request in dispatcher data
-	BruteForceData* dispatcherData = malloc(sizeof(BruteForceData));
-	if (!dispatcherData) {
+	BruteForceData *dispatcherData = malloc(sizeof(BruteForceData));
+	if (!dispatcherData)
+	{
 		pthread_mutex_destroy(&request->lock);
 		free(request);
 		close(client_fd);
 		free(d);
 		return;
 	}
-	
+
 	dispatcherData->current = start;
 	dispatcherData->end = end;
 	dispatcherData->chunkSize = CHUNKSIZE;
 	dispatcherData->request = request;
-	
+
 	ThreadTask dispatcher = {
 		.type = BRUTEFORCE_TASK,
 		.priority = req.priority,
 		.execute = bruteForceDispatcher,
 		.data = dispatcherData,
-		.resumable = 0
-	};
-	
+		.resumable = 0};
+
 	enqueueTask(dispatcher);
 
-	free(d);  // ClientRequestData is no longer needed (since the req is handled)
+	free(d); // ClientRequestData is no longer needed (since the req is handled)
 }
