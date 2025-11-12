@@ -1,0 +1,142 @@
+#include "../include/messages.h"
+#include "../include/bruteforce.h"
+#include "../include/signals.h"
+#include "../include/utils.h"
+#include "../include/queue.h"
+/**
+ * @brief   Brute-force search for a preimage that hashes to the target hash.
+ *
+ * @param   start               The starting value (inclusive) for the search.
+ * @param   end                 The ending value (exclusive) for the search.
+ * @param   target_hash         The target hash to match (byte array, so no endianness).
+ * @param   out_value           Pointer to store the found preimage (in host byte order).
+ * @return  int                 Status of the search.
+ * @retval  1                   Found a matching preimage, stored in out_value.
+ * @retval  0                   No matching preimage found in the given range.
+ */
+int bruteforce_hash(uint64_t start, uint64_t end, const uint8_t target_hash[PACKET_HASH_SIZE], uint64_t *out_value){
+    // Loop from start to end (not inclusive)
+    for (uint64_t i = start; i < end; i++)
+    {
+        // The input to SHA-256 must be little-endian
+        uint64_t attempt_LE = htole64(i);
+
+        // Compute the SHA-256 hash of the current attempt
+        uint8_t attempt_hash[PACKET_HASH_SIZE];
+        SHA256((uint8_t *)&attempt_LE, sizeof(attempt_LE), attempt_hash);
+
+        // Compare the computed hash with the target hash
+        //      -> attempt hash is a byte array, so no endianness conversion needed
+        //      -> target_hash is also a byte array, so no endianness conversion needed
+        //      -> we can just compare the byte arrays directly
+
+        // memcmp returns 0 if the memory blocks are equal
+        if (memcmp(attempt_hash, target_hash, PACKET_HASH_SIZE) == 0)
+        {
+            // debug
+            // printf("Found preimage: %" PRIu64 "\n", i);
+
+            // Return the value IN HOST ORDER via out_value
+            *out_value = i;
+
+            // Return success
+            return 1;
+        }
+    }
+
+    //printf("Preimage not found in the given range.\n");
+    return 0; // not found
+}
+
+/**
+ * @brief Splits a bruteforce request from the client into chunks and enqueues each chunk as a separate task.
+ *
+ * This function serves as a dispatcher for a bruteforce chunks/tasks. It divides [start, end)
+ * into smaller chunks by creating new BruteForceData struct for each chunk. Each chunk task is
+ * enqueued into the thread pool to be run by the next available thread. 
+ *
+ * All chunk tasks share a pointer to the original BruteForceRequest, which contains the hash,
+ * client metadata, and shared coordination flags. If any chunk finds the answer, the shared 'found' flag is
+ * set, and all other tasks will exit early by checking this flag.
+ *
+ * @param void* data      A generic pointer to a BruteForceData struct used only for dispatching. Contains the full search range,
+ *             chunk size, and a reference to the shared BruteForceRequest.
+ *
+ * @return void
+ */
+
+ void bruteForceDispatcher(void* data) {
+    BruteForceData* dispatcherData = (BruteForceData*)data;
+    BruteForceRequest* req = dispatcherData->request;
+
+    uint64_t total = dispatcherData->end - dispatcherData->current;
+    uint64_t chunkSize = dispatcherData->chunkSize;
+    uint64_t numChunks = (total + chunkSize - 1) / chunkSize;
+
+    // Creating new requests with smaller chunks
+    for (uint64_t i = 0; i < numChunks; i++) {
+        if (atomic_load(&shutdown_requested) || atomic_load(&req->found)) break;
+
+        uint64_t chunkStart = dispatcherData->current + i * chunkSize;
+        uint64_t chunkEnd = (chunkStart + chunkSize < dispatcherData->end)
+                            ? chunkStart + chunkSize
+                            : dispatcherData->end;
+
+        BruteForceData* chunk = malloc(sizeof(BruteForceData));
+        chunk->current = chunkStart;
+        chunk->end = chunkEnd;
+        chunk->chunkSize = chunkSize;
+        chunk->request = req;
+
+        ThreadTask task = {
+            .type = BRUTEFORCE_TASK,
+            .priority = req->priority,
+            .execute = helpBruteForce,
+            .data = chunk,
+            .resumable = 1
+        };
+
+        enqueueTask(task);
+    }
+
+    // Dispatcher data is no longer needed
+    free(dispatcherData);
+}
+
+/**
+ * @brief Executes a bruteforce over a the [start,end) values for a given chunk.
+ *
+ * If the hash is matched within the chunk, the result is sent to the client, 
+ * and the shared state is updated to signal completion for other chunks.
+ *
+ * @param bd    A generic pointer with a BruteForceData struct containing the chunk boundaries and shared job metadata.
+ * @return void
+**/
+void helpBruteForce(void* data) {
+    BruteForceData* bd = (BruteForceData*) data;
+    BruteForceRequest* req = bd->request;
+
+    if (atomic_load(&shutdown_requested) || atomic_load(&req->found) || !req->active) {
+        free(bd);
+        return;
+    }
+
+    uint64_t answer = 0;
+    int found = bruteforce_hash(bd->current, bd->end, req->hash, &answer);
+
+    if (found) {
+        pthread_mutex_lock(&req->lock);
+        if (!atomic_load(&req->found)) {
+            req->answer = answer;
+            atomic_store(&req->found, 1);
+            req->active = 0;
+
+            uint64_t answer_be = htobe64(answer);
+            send_n(req->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+            close(req->client_fd);
+        }
+        pthread_mutex_unlock(&req->lock);
+    }
+
+    free(bd);
+}
