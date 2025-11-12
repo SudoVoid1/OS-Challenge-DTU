@@ -94,7 +94,6 @@ static void heapifyDown(int index){
  * @return  void                 
  */
 void enqueueTask(ThreadTask task){
-    logQueueCapacity("Enqueue");
     pthread_mutex_lock(&lock);
     if(numOfTasksInQueue >= QUEUE_SIZE){
         pthread_mutex_unlock(&lock); // Unlock queue for threads to access
@@ -108,7 +107,7 @@ void enqueueTask(ThreadTask task){
         queue[numOfTasksInQueue] = task; // Create a new entry at the bottom the heap
         heapifyUp(numOfTasksInQueue); // Heapify up to ensure priority heap structure (ie move the task up if its higher priority than parents)
         numOfTasksInQueue++; // Update the number of tasks 
-
+        logQueueCapacity("Enqueue");
         pthread_cond_signal(&taskReady); // Signal to the threads there is work to do
         pthread_mutex_unlock(&lock); // Unlock the queue so the threads can access it 
     } 
@@ -122,7 +121,6 @@ void enqueueTask(ThreadTask task){
  * @return  ThreadTask  The task with the highest priority (top of the heap)               
  */
 ThreadTask dequeueTask(){
-    logQueueCapacity("Dequeue");
     pthread_mutex_lock(&lock); // Lock queue to prevent race conditions (ie only this thread can access the queue's data) 
     while(numOfTasksInQueue == 0 && !atomic_load(&shutdown_requested)){
         pthread_cond_wait(&taskReady, &lock);
@@ -135,7 +133,7 @@ ThreadTask dequeueTask(){
     ThreadTask top = queue[0]; // Grab the highest priority task
     queue[0] = queue[--numOfTasksInQueue]; // Make 2nd highest priority the new highest
     heapifyDown(0); // Heapify down to ensure priority heap structure
-
+    logQueueCapacity("Dequeue");
     if (numOfTasksInQueue == 0) {
         atomic_store(&g_maxPriority, 0); // Reset maxPriority to 0
     } else {

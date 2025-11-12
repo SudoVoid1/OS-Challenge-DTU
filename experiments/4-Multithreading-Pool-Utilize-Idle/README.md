@@ -35,6 +35,8 @@ Metrics recorded:
 - **Queue Depth Over Time**: Logged at each enqueue and dequeue event, recording the current queue size and timestamp. This captures how the backlog grows or shrinks throughout execution.
 
 - **Thread Idle Time**: Each thread logs how long it waits for work between tasks. Idle duration is measured from the moment it starts waiting until it successfully dequeues a task.
+- **Max Queue Depth**: xyz
+- **Avg Thread Idle %**: xyz
 ---
 
 ## 4.1 Results (Thread Specific Performance)
@@ -119,10 +121,9 @@ Metrics recorded:
 
 ## 5. Analysis
 
-- **Thread pooling reduced queue depth and improved latency** across all delay and priority mixes.
 - **Chunking bruteforce tasks further improved responsiveness**, especially under short-delay, high-priority-spread conditions.
 - **Thread idle time decreased** as request pacing increased, indicating better utilization.
-- **Baseline performance degraded** under load due to its single-threaded bottleneck.
+- **Baseline performance degraded** under fast, heavy load due to its single-threaded bottleneck.
 - **Chunking helped smooth out queue spikes**, suggesting better load distribution and fairness.
 
 ---
