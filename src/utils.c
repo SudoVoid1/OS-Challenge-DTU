@@ -1,4 +1,9 @@
 #include "../include/utils.h"
+#include <errno.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/socket.h>
+#include <sys/time.h>
 
 /**
  * @brief Read exactly n bytes from a file descriptor.
@@ -116,3 +121,23 @@ ssize_t send_n(int fd, const void *buf, size_t n)
 	// caller should check that this is equal to n!!
 	return (ssize_t)total;
 }
+
+uint64_t get_time_us(void)
+{
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    return (uint64_t)tv.tv_sec * 1000000ULL + (uint64_t)tv.tv_usec;
+}
+
+void timer_start(RequestTimer *timer)
+{
+    timer->start_time_us = get_time_us(); }
+
+void timer_end(RequestTimer *timer)
+{
+    timer->end_time_us = get_time_us();
+    timer->latency_us = timer->end_time_us - timer->start_time_us; }
+
+uint64_t timer_get_latency_us(const RequestTimer *timer)
+{
+    return timer->latency_us; }
