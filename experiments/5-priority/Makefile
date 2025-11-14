@@ -9,17 +9,17 @@ LDFLAGS = $(shell pkg-config --libs openssl 2>/dev/null)
 LDFLAGS += -lssl -lcrypto -pthread
 
 # Shared source files (same for all servers)
-SRCS_SHARED = src/socketSetup.c src/utils.c src/bruteforce.c src/handleClient.c
+SRCS_SHARED = src/socketSetup.c src/utils.c
 OBJS_SHARED = $(SRCS_SHARED:.c=.o)
 
 # Server-specific source files
-SRCS_FIFO = src/queue_fifo.c src/handleRequest_fifo.c src/threadPool_fifo.c
+SRCS_FIFO = src/queue_fifo.c src/handleRequest_fifo.c src/threadPool_fifo.c src/bruteforce_fifo.c src/handleClient_fifo.c
 OBJS_FIFO = $(SRCS_FIFO:.c=.o)
 
-SRCS_PRIORITY = src/queue.c src/handleRequest.c src/threadPool_priority.c
+SRCS_PRIORITY = src/queue.c src/handleRequest.c src/threadPool_priority.c src/bruteforce.c src/handleClient.c
 OBJS_PRIORITY = $(SRCS_PRIORITY:.c=.o)
 
-SRCS_PREEMPTIVE = src/queue.c src/handleRequest.c src/threadPool.c
+SRCS_PREEMPTIVE = src/queue.c src/handleRequest.c src/threadPool.c src/bruteforce.c src/handleClient.c
 OBJS_PREEMPTIVE = $(SRCS_PREEMPTIVE:.c=.o)
 
 # Targets
@@ -49,6 +49,7 @@ setup:
 		cp ../../src/handleRequest.c src/; \
 		cp ../../src/threadPool.c src/; \
 	fi
+	@echo "Note: FIFO versions (handleClient_fifo.c, bruteforce_fifo.c) should already exist in src/"
 	@echo "Setup complete."
 
 # FIFO server
