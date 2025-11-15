@@ -49,6 +49,9 @@ setup:
 		cp ../../src/handleRequest.c src/; \
 		cp ../../src/threadPool.c src/; \
 	fi
+	@echo "Updating queue.c and threadPool.c (may have been modified)..."
+	@cp ../../src/queue.c src/ 2>/dev/null || true
+	@cp ../../src/threadPool.c src/ 2>/dev/null || true
 	@echo "Note: FIFO versions (handleClient_fifo.c, bruteforce_fifo.c) should already exist in src/"
 	@echo "Setup complete."
 
