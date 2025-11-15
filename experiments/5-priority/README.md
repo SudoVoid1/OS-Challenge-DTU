@@ -125,72 +125,231 @@ cp ../../src/threadPool.c src/
 
 ## 5. Testing
 
-### 5.1 Running the Servers
+### 5.1 Running the Experiment
+
+The experiment compares three server implementations (FIFO, Priority, and Preemptive) across three test scenarios. Each server should be tested with all three scenarios to evaluate performance.
+
+#### Workflow Overview
+
+1. **Build all servers** (one time setup)
+2. **For each server type** (FIFO, Priority, Preemptive):
+   - Start the server
+   - Run all three test scenarios
+   - Stop the server
+   - Record results
+3. **Compare results** across all servers and scenarios
+
+#### Step 1: Build All Servers
 
 **On Server VM:**
 
 ```bash
 cd experiments/5-priority
+make clean
+make all
+```
 
-# Option 1: Run directly
+This builds three server executables:
+- `server_fifo` - Baseline (FIFO queue, no priority scheduling)
+- `server_priority` - Priority queue (static, no preemption)
+- `server_preemptive` - Priority queue with preemption
+
+#### Step 2: Get Server IP Address
+
+**On Server VM:**
+
+```bash
+hostname -I
+# Example output: 192.168.101.10
+```
+
+Note this IP address - you'll need it for the client commands.
+
+#### Step 3: Running the Servers
+
+**On Server VM (PowerShell Tab 1):**
+
+You can run servers in three ways:
+
+**Option 1: Run directly**
+```bash
+cd experiments/5-priority
+
+# Start FIFO server
 ./server_fifo 5003
-# Or
-./server_priority 5003
-# Or
-./server_preemptive 5003
 
-# Option 2: Use test script
+# Start Priority server (after stopping FIFO with Ctrl+C)
+./server_priority 5003
+
+# Start Preemptive server (after stopping Priority with Ctrl+C)
+./server_preemptive 5003
+```
+
+**Option 2: Use test script**
+```bash
 chmod +x test.sh
 ./test.sh fifo 5003
 ./test.sh priority 5003
 ./test.sh preemptive 5003
 ```
 
-### 5.2 Running the Client
-
-**On Client VM:**
-
-First, get the server IP:
+**Option 3: Run with logging enabled**
 ```bash
-# On server VM
-hostname -I
-# Example output: 192.168.101.10
+./server_fifo 5003 log
+./server_priority 5003 log
+./server_preemptive 5003 log
 ```
 
-Then run the client:
+**Note:** When you press Ctrl+C to stop a server, it will wait for all queued tasks to complete before shutting down. This ensures all client requests finish and responses are sent.
+
+#### Step 4: Running the Client Tests
+
+**On Client VM (PowerShell Tab 2):**
+
+Navigate to the client directory:
 ```bash
-cd ~/os-challenge-common/arm64/bin/linux
+# For x86_64 architecture:
+cd ~/os-challenge-common/x86_64/bin/linux
 
-SERVER_IP=192.168.101.10  # Replace with actual IP
-PORT=5003
-
-# Test 1: Uniform Priority (all same priority)
-./client $SERVER_IP $PORT 3435245 100 0 30000000 0 600000 0
-
-# Test 2: Mixed Priority Spread
-./client $SERVER_IP $PORT 3435245 100 0 30000000 0 200000 1.0
-
-# Test 3: High Priority Spread
-./client $SERVER_IP $PORT 3435245 100 0 30000000 0 100000 1.5
+# For arm64 architecture:
+# cd ~/os-challenge-common/arm64/bin/linux
 ```
 
-### 5.3 Client Parameters
+Replace `192.168.101.10` with your actual server IP from Step 2.
+
+### 5.2 Test Scenarios Explained
+
+The experiment uses three test scenarios designed to evaluate priority scheduling under different conditions:
+
+#### Test 1: Uniform Priority
+
+```bash
+./client 192.168.101.10 5003 3435245 100 0 30000000 0 600000 0
+```
+
+**Parameters:**
+- **seed**: 3435245 (for reproducible request generation)
+- **total**: 100 requests
+- **difficulty**: 30,000,000 (search range size)
+- **delay**: 600,000 µs = 600ms between requests
+- **lambda**: 0 (uniform priority distribution)
+
+**What this tests:**
+- All requests have **priority = 1** (no priority variation)
+- Requests arrive every 600ms, each takes ~600ms to process
+- **Low concurrency** - requests typically complete before the next arrives
+- **Expected result**: All three servers should perform similarly since there's no priority benefit when all priorities are equal
+
+**Purpose**: Baseline test to verify that priority scheduling doesn't add overhead when priorities are uniform.
+
+#### Test 2: Mixed Priority
+
+```bash
+./client 192.168.101.10 5003 3435245 100 0 30000000 0 200000 1.0
+```
+
+**Parameters:**
+- Same as Test 1, except:
+- **delay**: 200,000 µs = 200ms between requests (3× faster arrival)
+- **lambda**: 1.0 (mixed priority distribution)
+
+**What this tests:**
+- Requests have **priorities 1-8** with a mixed distribution
+- Requests arrive every 200ms, but each still takes ~600ms to process
+- **Medium concurrency** - 2-3 requests often queued simultaneously
+- **Expected result**: Priority and Preemptive servers should show improvement over FIFO by processing high-priority requests first
+
+**Purpose**: Tests priority scheduling effectiveness with moderate priority spread and moderate concurrency.
+
+#### Test 3: High Priority Spread
+
+```bash
+./client 192.168.101.10 5003 3435245 100 0 30000000 0 100000 1.5
+```
+
+**Parameters:**
+- Same as Test 1, except:
+- **delay**: 100,000 µs = 100ms between requests (6× faster arrival)
+- **lambda**: 1.5 (high priority spread distribution)
+
+**What this tests:**
+- Requests have **priorities 1-16** with exponential distribution (includes high-priority requests)
+- Requests arrive every 100ms, but each still takes ~600ms to process
+- **High concurrency** - 4-6 requests often queued simultaneously
+- **Expected result**: Priority and Preemptive servers should show **significant improvement** over FIFO, with Preemptive potentially outperforming Priority
+
+**Purpose**: Tests priority scheduling under maximum stress - wide priority range with high concurrency creates maximum opportunity for priority reordering to improve weighted latency score.
+
+#### Why Different Delays Matter
+
+The delay parameter controls **request arrival rate**, which directly affects **concurrency**:
+
+- **600ms delay**: Requests arrive slower than they process → Low concurrency → Little queue buildup → Minimal priority benefit
+- **200ms delay**: Requests arrive 3× faster than they process → Medium concurrency → Queue builds up → Priority scheduling can help
+- **100ms delay**: Requests arrive 6× faster than they process → High concurrency → Large queue → Maximum priority scheduling benefit
+
+**Key Insight**: Priority scheduling only helps when multiple requests are queued simultaneously. Higher concurrency (faster arrival rate) creates more opportunities for priority reordering.
+
+### 5.3 Complete Testing Workflow
+
+**Example: Testing FIFO Server**
+
+**Tab 1 (Server VM):**
+```bash
+cd experiments/5-priority
+./server_fifo 5003
+# Server is now running...
+```
+
+**Tab 2 (Client VM):**
+```bash
+cd ~/os-challenge-common/x86_64/bin/linux
+
+# Run all three tests with FIFO server
+./client 192.168.101.10 5003 3435245 100 0 30000000 0 600000 0
+./client 192.168.101.10 5003 3435245 100 0 30000000 0 200000 1.0
+./client 192.168.101.10 5003 3435245 100 0 30000000 0 100000 1.5
+```
+
+**Tab 1:** Press Ctrl+C to stop FIFO server, then start Priority server:
+```bash
+./server_priority 5003
+```
+
+**Tab 2:** Run the same three client commands again.
+
+**Tab 1:** Press Ctrl+C, then start Preemptive server:
+```bash
+./server_preemptive 5003
+```
+
+**Tab 2:** Run the same three client commands one more time.
+
+### 5.4 Client Parameters
 
 The client command format is:
 ```
 ./client <hostname> <port> <seed> <total> <start> <difficulty> <rep> <delay> <lambda>
 ```
 
-Key parameters for this experiment:
-- **total**: Number of requests (e.g., 100)
-- **difficulty**: Search range size (e.g., 30000000)
-- **delay**: Delay between requests in microseconds (e.g., 600000 = 600ms)
+**Parameter breakdown:**
+- **hostname**: Server IP address (e.g., 192.168.101.10)
+- **port**: Server port (e.g., 5003)
+- **seed**: Random seed for reproducible request generation (3435245)
+- **total**: Number of requests to send (100)
+- **start**: Start of search range (0, not used in these tests)
+- **difficulty**: Search range size (30000000 = 30 million values to search)
+- **rep**: Repetition probability (0 = no repeated requests)
+- **delay**: Delay between requests in microseconds
+  - `600000` = 600ms (slow arrival, low concurrency)
+  - `200000` = 200ms (medium arrival, medium concurrency)
+  - `100000` = 100ms (fast arrival, high concurrency)
 - **lambda**: Priority distribution parameter
-  - `0` = Uniform priority (all priority 1)
-  - `1.0` = Mixed priority spread
-  - `1.5` = High priority spread (more high priorities)
+  - `0` = Uniform priority (all requests have priority 1)
+  - `1.0` = Mixed priority spread (priorities 1-8, mixed distribution)
+  - `1.5` = High priority spread (priorities 1-16, exponential distribution)
 
-### 5.4 Collecting Results
+### 5.5 Collecting Results
 
 Save client output to files for comparison:
 
@@ -201,7 +360,7 @@ Save client output to files for comparison:
 ./client $SERVER_IP $PORT 3435245 100 0 30000000 0 600000 0 > preemptive_uniform.log 2>&1
 ```
 
-### 5.5 Key Metrics to Extract
+### 5.6 Key Metrics to Extract
 
 From the client output, extract:
 1. **Score** (weighted latency) - Primary metric (lower is better)
@@ -211,7 +370,7 @@ From the client output, extract:
 5. **Low-priority latency** - Average for priority ≤ 8
 6. **Priority distribution** - Count of requests per priority level
 
-### 5.6 Troubleshooting
+### 5.7 Troubleshooting
 
 **Port already in use:**
 ```bash
