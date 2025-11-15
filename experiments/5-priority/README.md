@@ -427,10 +427,118 @@ The following results show the **Weighted Latency Score** for each server implem
 
 ## 7. Analysis
 
-_Analysis section to be filled in after testing._
+### 7.1 Overall Performance Comparison
+
+The experimental results reveal a **surprising finding**: the FIFO (baseline) implementation consistently outperforms both priority scheduling strategies across all test scenarios. This contradicts the initial hypothesis that priority-aware scheduling would improve the weighted latency score.
+
+**Key Observations:**
+
+1. **Test 1 (Uniform Priority)**: 
+   - FIFO: 8,041,250 (best)
+   - Priority: 9,172,220 (+14% worse than FIFO)
+   - Preemptive: 10,830,741 (+35% worse than FIFO)
+   - **Analysis**: With uniform priorities, there's no benefit to reordering. The priority queue overhead (heap operations) adds latency without providing any advantage.
+
+2. **Test 2 (Mixed Priority)**:
+   - FIFO: 35,409,754 (best)
+   - Preemptive: 41,904,116 (+18% worse than FIFO)
+   - Priority: 48,721,573 (+38% worse than FIFO)
+   - **Analysis**: Even with moderate priority variation and concurrency, FIFO maintains the best performance. Priority scheduling overhead outweighs potential benefits.
+
+3. **Test 3 (High Priority Spread)**:
+   - FIFO: 37,840,483 (best)
+   - Priority: 42,640,374 (+13% worse than FIFO)
+   - Preemptive: 55,770,271 (+47% worse than FIFO)
+   - **Analysis**: Despite maximum priority spread and high concurrency, FIFO still performs best. Preemptive scheduling performs worst, likely due to overhead from task interruption and re-enqueuing.
+
+### 7.2 Why FIFO Outperforms Priority Scheduling
+
+Several factors explain why FIFO performs better:
+
+1. **Overhead of Priority Queue Operations**:
+   - Priority queues (max-heap) require O(log n) operations for insertion and extraction
+   - FIFO queues use simple O(1) enqueue/dequeue operations
+   - This overhead accumulates across all requests
+
+2. **Preemption Overhead**:
+   - Preemptive scheduling adds significant overhead:
+     - Checking for higher-priority tasks during execution
+     - Interrupting and saving task state
+     - Re-enqueuing interrupted tasks
+     - Context switching between tasks
+   - This overhead is particularly evident in Test 3, where Preemptive performs 47% worse than FIFO
+
+3. **Request Processing Characteristics**:
+   - Each request takes approximately 600ms to process (bruteforce search)
+   - The overhead of priority queue operations and preemption checks adds latency to every request
+   - The weighted scoring formula multiplies latency by priority, so even small overhead increases are magnified for high-priority requests
+
+4. **Limited Benefit from Reordering**:
+   - While priority scheduling can reduce wait time for high-priority requests, the overhead of maintaining the priority queue and checking for preemption negates these benefits
+   - The system may not have enough queued requests simultaneously to justify the reordering overhead
+
+### 7.3 Performance Trends
+
+**Across all tests:**
+- FIFO consistently performs best (lowest scores)
+- Priority scheduling adds 13-38% overhead compared to FIFO
+- Preemptive scheduling adds 18-47% overhead, with worst performance in high-concurrency scenarios
+
+**Test-specific patterns:**
+- **Uniform Priority (Test 1)**: All servers perform relatively well, but FIFO has the lowest overhead
+- **Mixed Priority (Test 2)**: Priority scheduling shows the largest performance penalty (38% for Priority, 18% for Preemptive)
+- **High Priority Spread (Test 3)**: Preemptive performs worst (47% worse than FIFO), suggesting preemption overhead is most costly under high concurrency
+
+### 7.4 Implications
+
+The results suggest that for this workload:
+- **Simple is better**: The straightforward FIFO approach minimizes overhead
+- **Priority queue overhead is significant**: The O(log n) operations add measurable latency
+- **Preemption is costly**: The overhead of interrupting and re-enqueuing tasks outweighs potential benefits
+- **Workload matters**: The characteristics of this workload (CPU-bound, predictable processing time) may not benefit from priority scheduling
 
 ---
 
 ## 8. Conclusion
 
-_Conclusion section to be filled in after testing._
+### 8.1 Hypothesis Validation
+
+The initial hypothesis that **priority-aware scheduling would reduce the weighted latency score** was **not supported** by the experimental results. Instead, the FIFO baseline implementation consistently outperformed both priority scheduling strategies across all test scenarios.
+
+### 8.2 Key Findings
+
+1. **FIFO is Optimal for This Workload**: The simple first-in-first-out approach achieved the best weighted latency scores in all three test scenarios, with scores ranging from 8,041,250 (Test 1) to 37,840,483 (Test 3).
+
+2. **Priority Scheduling Adds Overhead**: Both static priority and preemptive priority implementations introduced significant overhead:
+   - Static priority: 13-38% worse performance than FIFO
+   - Preemptive priority: 18-47% worse performance than FIFO
+
+3. **Preemption Overhead is Significant**: The preemptive implementation performed worst overall, particularly in high-concurrency scenarios (Test 3), where it was 47% worse than FIFO. This suggests that the overhead of task interruption, state saving, and re-enqueuing outweighs any potential benefits.
+
+4. **Priority Queue Operations are Costly**: The O(log n) operations required for priority queue maintenance (insertion, extraction) add measurable latency compared to O(1) FIFO operations.
+
+### 8.3 Lessons Learned
+
+- **Not all workloads benefit from priority scheduling**: For CPU-bound tasks with predictable processing times, the overhead of priority queue operations may negate any benefits from request reordering.
+
+- **Simplicity often wins**: The straightforward FIFO approach minimizes overhead and performs best when request processing times are relatively uniform.
+
+- **Preemption is expensive**: The ability to interrupt and reschedule tasks comes with significant overhead that must be carefully weighed against potential benefits.
+
+- **Measure, don't assume**: The experimental results demonstrate the importance of empirical testing, as the intuitive assumption that priority scheduling would improve performance was not supported by the data.
+
+### 8.4 Future Work
+
+Potential areas for further investigation:
+
+1. **Different workload characteristics**: Test with workloads where request processing times vary significantly, or where some requests are I/O-bound rather than CPU-bound.
+
+2. **Optimized priority queue implementations**: Explore more efficient priority queue data structures or implementations that reduce overhead.
+
+3. **Hybrid approaches**: Consider strategies that use priority scheduling only when queue depth exceeds a threshold, avoiding overhead when concurrency is low.
+
+4. **Profiling and optimization**: Use profiling tools to identify specific bottlenecks in the priority queue and preemption implementations.
+
+### 8.5 Final Summary
+
+While priority scheduling is a valuable technique in many systems, this experiment demonstrates that for this specific workload (CPU-bound hash bruteforcing with relatively uniform processing times), the simple FIFO approach provides the best performance. The overhead of priority queue operations and task preemption outweighs the potential benefits of request reordering, resulting in higher weighted latency scores across all test scenarios.
