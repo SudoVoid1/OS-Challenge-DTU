@@ -89,6 +89,14 @@ void bruteForceDispatcher(void *data)
     uint64_t chunks_to_dispatch = (total_chunks_needed < MAX_CHUNKS_PER_DISPATCH)
                                       ? total_chunks_needed
                                       : MAX_CHUNKS_PER_DISPATCH;
+    
+    // Set total chunks on first dispatch (when current == start)
+    if (current == req->start && atomic_load(&req->total_chunks) == 0)
+    {
+        uint64_t total_work = req->end - req->start;
+        uint64_t total_chunks = (total_work + chunkSize - 1) / chunkSize;
+        atomic_store(&req->total_chunks, (int)total_chunks);
+    }
 
     // --- Dispatch one batch ---
     for (uint64_t i = 0; i < chunks_to_dispatch; i++)
@@ -195,6 +203,33 @@ void helpBruteForce(void *data)
 
         // Unlock the request
         pthread_mutex_unlock(&req->lock);
+    }
+    else
+    {
+        // Chunk completed without finding answer
+        // Increment completed chunks counter
+        int completed = atomic_fetch_add(&req->chunks_completed, 1) + 1;
+        int total = atomic_load(&req->total_chunks);
+        
+        // If all chunks are done and no answer was found, send 0 and close
+        if (total > 0 && completed >= total && !atomic_load(&req->found))
+        {
+            pthread_mutex_lock(&req->lock);
+            
+            // Double-check: another thread might have found it or closed already
+            if (!atomic_load(&req->found) && req->active)
+            {
+                // Send answer = 0 (not found)
+                uint64_t answer_be = htobe64(0);
+                send_n(req->client_fd, &answer_be, PACKET_RESPONSE_SIZE);
+                
+                // Close the client connection
+                close(req->client_fd);
+                req->active = 0;
+            }
+            
+            pthread_mutex_unlock(&req->lock);
+        }
     }
 
     // Free the chunk brute force data
