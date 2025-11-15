@@ -393,7 +393,35 @@ pkill -f server_preemptive
 
 ## 6. Results
 
-_Results section to be filled in after testing._
+The following results show the **Weighted Latency Score** for each server implementation across all three test scenarios. Lower scores indicate better performance, as the scoring formula penalizes high-priority requests more heavily.
+
+### 6.1 Weighted Latency Scores
+
+| Server | Test 1 (Uniform, λ = 0.0) | Test 2 (Mixed, λ = 1.0) | Test 3 (High Priority, λ = 1.5) |
+|--------|---------------------------|-------------------------|----------------------------------|
+| **FIFO** | 8,041,250 | 35,409,754 | 37,840,483 |
+| **Priority** | 9,172,220 | 48,721,573 | 42,640,374 |
+| **Preemptive** | 10,830,741 | 41,904,116 | 55,770,271 |
+
+### 6.2 Detailed Results by Server
+
+#### FIFO (Baseline)
+
+- **Test 1 (Uniform, λ = 0.0)**: Score = 8,041,250
+- **Test 2 (Mixed, λ = 1.0)**: Score = 35,409,754
+- **Test 3 (High Priority, λ = 1.5)**: Score = 37,840,483
+
+#### Priority Queue (Static)
+
+- **Test 1 (Uniform, λ = 0.0)**: Score = 9,172,220
+- **Test 2 (Mixed, λ = 1.0)**: Score = 48,721,573
+- **Test 3 (High Priority, λ = 1.5)**: Score = 42,640,374
+
+#### Priority Queue (Preemptive)
+
+- **Test 1 (Uniform, λ = 0.0)**: Score = 10,830,741
+- **Test 2 (Mixed, λ = 1.0)**: Score = 41,904,116
+- **Test 3 (High Priority, λ = 1.5)**: Score = 55,770,271
 
 ---
 
