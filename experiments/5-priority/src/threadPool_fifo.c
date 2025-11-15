@@ -3,6 +3,7 @@
 #include "../include/queue_fifo.h"
 #include "../include/timelog.h"
 #include "../include/signals.h"
+#include <unistd.h>  // for usleep
 
 ThreadPool g_threadPool;
 
@@ -65,14 +66,52 @@ void createThreadPool()
  */
 void cleanUpThreads()
 {
+    printf("\nShutting down server...\n");
+    
+    // First, stop accepting new connections (already done by main loop breaking)
+    // Now wait for all queued tasks to be processed
+    printf("Waiting for queued tasks to complete...\n");
+    int queue_size;
+    int wait_count = 0;
+    const int max_wait = 1000;  // Maximum wait iterations (10 seconds if 10ms sleep)
+    
+    while ((queue_size = getQueueSizeFIFO()) > 0 && wait_count < max_wait)
+    {
+        if (wait_count % 100 == 0)  // Print every second
+        {
+            printf("Waiting for %d tasks in queue to complete...\n", queue_size);
+        }
+        usleep(10000);  // Sleep 10ms
+        wait_count++;
+    }
+    
+    if (queue_size > 0)
+    {
+        printf("Warning: %d tasks still in queue after wait, forcing shutdown...\n", queue_size);
+    }
+    else
+    {
+        printf("All queued tasks completed.\n");
+    }
+    
+    // Now signal shutdown and wait for threads to finish
     atomic_store(&shutdown_requested, 1);
     wakeUpAllWaitingThreadsFIFO();
+    
+    // Send sentinel tasks to wake up any threads waiting in dequeue
+    for (long i = 0; i < g_threadPool.num_workers; i++)
+    {
+        ThreadTask sentinel = {.execute = NULL};
+        enqueueTaskFIFO(sentinel);
+    }
+    
+    // Wait for all threads to finish
     for (long i = 0; i < g_threadPool.num_workers; i++)
     {
         pthread_join(g_threadPool.workers[i], NULL);
     }
-    printf("\nServer joined all the threads.\n");
+    printf("Server joined all the threads.\n");
     free(g_threadPool.workers);
-    printf("\nServer freed the threads.\n");
+    printf("Server freed the threads.\n");
 }
 

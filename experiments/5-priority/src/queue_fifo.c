@@ -108,3 +108,11 @@ void logQueueCapacityFIFO(const char *event)
     log_queue_depth(g_logf, event, numOfTasksInQueue);
 }
 
+int getQueueSizeFIFO()
+{
+    pthread_mutex_lock(&lock);
+    int size = numOfTasksInQueue;
+    pthread_mutex_unlock(&lock);
+    return size;
+}
+

@@ -30,6 +30,7 @@ ThreadTask dequeueTaskFIFO();
 int higherPriorityExistsFIFO(int currentPriority);  // Always returns 0 for FIFO
 void wakeUpAllWaitingThreadsFIFO();
 void logQueueCapacityFIFO(const char *event);
+int getQueueSizeFIFO();  // Get current number of tasks in queue
 
 #endif
 

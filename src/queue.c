@@ -218,3 +218,16 @@ void logQueueCapacity(const char *event)
 {
     log_queue_depth(g_logf, event, numOfTasksInQueue);
 }
+
+/**
+ * @brief   Get the current number of tasks in the queue
+ *
+ * @return  int     Number of tasks currently in the queue
+ */
+int getQueueSize()
+{
+    pthread_mutex_lock(&lock);
+    int size = numOfTasksInQueue;
+    pthread_mutex_unlock(&lock);
+    return size;
+}
