@@ -29,10 +29,11 @@ static void processClientConnection(void *data)
     memcpy(requestData->requestBuff, requestBuffer, PACKET_REQUEST_SIZE);
 
     // Create task (priority stored but not used for ordering)
+    // Use simple handleClientThreadTask (no chunking/dispatching)
     ThreadTask task = {
         .type = CLIENT_TASK,
         .priority = priority,
-        .execute = handleClientThreadTasks,
+        .execute = handleClientThreadTask,
         .data = requestData,
         .resumable = 0};
 
