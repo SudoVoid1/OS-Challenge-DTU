@@ -44,7 +44,6 @@ os-challenge-bruteforcebrigade/
 ├── Internal-README.md              # internal notes and knowledge base
 ├── Makefile                        # builds server at repo root
 ├── README.md                       # the file you are reading now :D
-├── server.c                        # main entry point
 ├── submission.py                   # submission script
 │
 ├── benchmark-clients/              # benchmark client scripts
@@ -53,16 +52,25 @@ os-challenge-bruteforcebrigade/
 ├── src/                            # implementation files
 │   ├── bruteforce.c                # brute-force logic
 │   ├── handleClient.c              # per-client connection handling
+│   ├── handleRequest.c             # handling for client requests, parses data and wrap it in a struct
+│   ├── queue.c                     # max-heap setup and helper functions
+│   ├── server.c                    # main entry point for the program
 │   ├── socketSetup.c               # socket setup and management
-│   ├── timelog.h                   # timing and logging utilities
-│   └── utils.c                     # utility functions
+│   ├── threadpool.c                # thread pool setup and cleanup
+│   └── utils.c                     # utility functions (sendn and recvn)
 │
 ├── include/                        # own headers
 │   ├── bruteforce.h                # brute-force function declarations
+│   ├── common.h                    # a shared header containing the standard libraries used
 │   ├── handleClient.h              # per-client connection handling function declarations
+│   ├── handleRequest.h             # defines structs for a client request, bruteforce request, and chunk data.
 │   ├── messages.h                  # provided by Xefa
-│   ├── requestPacket.h             # request packet structure
+│   ├── queue.h                     # scaffold for queue functions and a struct that defines a task in the queue
+│   ├── requestPacket.h             # request packet structure, plus other constants
+│   ├── signals.h                   # defines a shared shutdown signal to sync cleanup
 │   ├── socketSetup.h               # socket setup and management function declarations
+│   ├── threadPool.h                # defines a struct to keep track of threads and other scaffolding functions
+│   ├── timelog.h                   # timing and logging utilities
 │   └── utils.h                     # utility function declarations
 │
 ├── experiments/                    # each experiment has its own folder
