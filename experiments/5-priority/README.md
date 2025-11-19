@@ -451,45 +451,7 @@ The experimental results reveal a **surprising finding**: the FIFO (baseline) im
    - Preemptive: 55,770,271 (+47% worse than FIFO)
    - **Analysis**: Despite maximum priority spread and high concurrency, FIFO still performs best. Preemptive scheduling performs worst, likely due to overhead from task interruption and re-enqueuing.
 
-### 7.2 Why FIFO Outperforms Priority Scheduling
-
-Several factors explain why FIFO performs better:
-
-1. **Overhead of Priority Queue Operations**:
-   - Priority queues (max-heap) require O(log n) operations for insertion and extraction
-   - FIFO queues use simple O(1) enqueue/dequeue operations
-   - This overhead accumulates across all requests
-
-2. **Preemption Overhead**:
-   - Preemptive scheduling adds significant overhead:
-     - Checking for higher-priority tasks during execution
-     - Interrupting and saving task state
-     - Re-enqueuing interrupted tasks
-     - Context switching between tasks
-   - This overhead is particularly evident in Test 3, where Preemptive performs 47% worse than FIFO
-
-3. **Request Processing Characteristics**:
-   - Each request takes approximately 600ms to process (bruteforce search)
-   - The overhead of priority queue operations and preemption checks adds latency to every request
-   - The weighted scoring formula multiplies latency by priority, so even small overhead increases are magnified for high-priority requests
-
-4. **Limited Benefit from Reordering**:
-   - While priority scheduling can reduce wait time for high-priority requests, the overhead of maintaining the priority queue and checking for preemption negates these benefits
-   - The system may not have enough queued requests simultaneously to justify the reordering overhead
-
-### 7.3 Performance Trends
-
-**Across all tests:**
-- FIFO consistently performs best (lowest scores)
-- Priority scheduling adds 13-38% overhead compared to FIFO
-- Preemptive scheduling adds 18-47% overhead, with worst performance in high-concurrency scenarios
-
-**Test-specific patterns:**
-- **Uniform Priority (Test 1)**: All servers perform relatively well, but FIFO has the lowest overhead
-- **Mixed Priority (Test 2)**: Priority scheduling shows the largest performance penalty (38% for Priority, 18% for Preemptive)
-- **High Priority Spread (Test 3)**: Preemptive performs worst (47% worse than FIFO), suggesting preemption overhead is most costly under high concurrency
-
-### 7.4 Implications
+### 7.2 Implications
 
 The results suggest that for this workload:
 - **Simple is better**: The straightforward FIFO approach minimizes overhead
