@@ -281,6 +281,9 @@ void handleClientThreadTasks(void *data)
 	request->client_fd = client_fd;
 	request->answer = 0;
 	atomic_store(&request->found, 0);
+	atomic_store(&request->chunks_completed, 0);
+	// Calculate total number of chunks (will be set by dispatcher)
+	atomic_store(&request->total_chunks, 0);
 	request->active = 1;
 
 	// Wrap request in dispatcher data

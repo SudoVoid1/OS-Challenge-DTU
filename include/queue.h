@@ -26,4 +26,5 @@ ThreadTask dequeueTask();
 int higherPriorityExists(int currentPriority);
 void wakeUpAllWaitingThreads();
 void logQueueCapacity(const char *event);
+int getQueueSize();  // Get current number of tasks in queue
 #endif
