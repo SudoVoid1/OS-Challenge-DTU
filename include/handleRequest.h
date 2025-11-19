@@ -22,8 +22,6 @@ typedef struct
     int client_fd;        // Client socket
     uint64_t answer;      // Answer if found
     atomic_int found;     // Flag: has any thread found the answer?
-    atomic_int chunks_completed; // Counter: number of chunks that have completed
-    atomic_int total_chunks;     // Total number of chunks for this request
     int active;           // Flag: is the request still active?
     pthread_mutex_t lock; // Protects answer/client_fd
 } BruteForceRequest;
