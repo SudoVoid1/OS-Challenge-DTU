@@ -1220,9 +1220,32 @@ This experiment shows that introducing a thread pool significantly improves syst
 
 _Conducted by Daniel Lamb_
 
-In this experiment, we explore the implementation of priority scheduling to manage client requests based on their assigned priority levels.
+## 1. Question
 
-TODO.
+How do different priority scheduling strategies affect the weighted latency score when requests arrive with varying priority levels? Since the scoring formula penalizes high-priority requests more heavily, can we improve the overall score by prioritizing high-priority requests over low-priority ones?
+
+## 2. Hypothesis
+
+Implementing priority-aware scheduling will reduce the weighted latency score by ensuring high-priority requests are processed first. The benefits will be most pronounced when there is a wide spread of priority levels and requests arrive concurrently, as this creates opportunities to reorder processing to minimize the weighted penalty.
+
+## 3. Experiment Design
+
+Three implementations were compared:
+
+- **FIFO (First-In-First-Out)**: Requests are processed in the order they arrive, regardless of priority level. This serves as the baseline.
+- **Priority Queue (Static)**: Requests are always processed in strict priority order (highest priority first), using a priority queue data structure.
+- **Priority Queue (Preemptive)**: High-priority requests can preempt or interrupt low-priority work in progress, allowing immediate processing of urgent requests.
+
+Each implementation was tested under three priority distribution scenarios:
+
+- **Uniform Priority**: All requests have the same priority level (priority = 1).
+    - `run-client-uniform-priority-long-delay.sh`
+- **Mixed Priority Spread**: Requests have a moderate range of priorities (e.g., priorities 1-8), following a mixed distribution.
+    - `run-client-mixed-priority-medium-delay.sh`
+- **High Priority Spread**: Requests span the full priority range (priorities 1-16), with an exponential distribution favoring lower priorities but including high-priority requests.
+    - `run-client-highspread-priority-short-delay.sh`
+
+
 
 ---
 
