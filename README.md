@@ -1250,10 +1250,7 @@ Each implementation was tested under three priority distribution scenarios:
 The following metrics are produced directly by the client and were used to evaluate each server implementation:
 
 - **Weighted Latency Score**  
-  The primary performance metric. Computed by the client as:  
-  \[
-     \frac{1}{N} \sum (\text{latency}_i \times \text{priority}_i)
-  \]  
+  The primary performance metric. Computed by the client as (1/N)*(The sum of latency*priority)
   Higher-priority requests contribute more heavily to the score.
 
 - **Average Latency (ms)**  
@@ -1265,7 +1262,7 @@ The following metrics are produced directly by the client and were used to evalu
 - **Priority Distribution**  
   The actual distribution of priorities used during the test, based on the client's `lambda` parameter.
 
-### How the Metrics Were Timed {#a-calculations}
+### How Metrics Were Timed
 
 All timing is handled internally by the client. Each request is timed as follows:
 
@@ -1277,7 +1274,7 @@ The duration between these two events is the request's total latency, which is u
 
 ---
 
-# Fixes in Final Implementation (Based on experiemnt 4b)
+# Fixes in Final Implementation (Based on experiment 4b)
 
 _Conducted by Vincent Van Schependom (**s251739**)_
 
