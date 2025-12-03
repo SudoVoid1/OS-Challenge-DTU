@@ -1245,6 +1245,34 @@ Each implementation was tested under three priority distribution scenarios:
 - **High Priority Spread**: Requests span the full priority range (priorities 1-16), with an exponential distribution favoring lower priorities but including high-priority requests.
     - `run-client-highspread-priority-short-delay.sh`
 
+## Metrics Recorded
+
+The following metrics are produced directly by the client and were used to evaluate each server implementation:
+
+- **Weighted Latency Score**  
+  The primary performance metric. Computed by the client as:  
+  \[
+     \frac{1}{N} \sum (\text{latency}_i \times \text{priority}_i)
+  \]  
+  Higher-priority requests contribute more heavily to the score.
+
+- **Average Latency (ms)**  
+  Mean latency across all requests, regardless of priority.
+
+- **Reliability (%)**  
+  Percentage of successfully completed requests (expected to be 100%).
+
+- **Priority Distribution**  
+  The actual distribution of priorities used during the test, based on the client's `lambda` parameter.
+
+### How the Metrics Were Timed {#a-calculations}
+
+All timing is handled internally by the client. Each request is timed as follows:
+
+- **Start**: When the server accepts the client connection and the request packet is received.  
+- **End**: When the server sends the response and closes the client connection.
+
+The duration between these two events is the request's total latency, which is used for both the *Average Latency* and *Weighted Latency Score* calculations.
 
 
 ---
