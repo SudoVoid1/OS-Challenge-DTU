@@ -1290,40 +1290,23 @@ FIFO achieves the lowest (best) score in all three scenarios.
 ### 4.2 Visualizations
 
 Below I organized are the visualizations generated from the full dataset for easier understanding
-
+The raw data is visible at https://docs.google.com/document/d/1scGI96jFFEp1z4fSvDkt8Nef4we7UbxFG1BlicKF5Gs/edit?usp=sharing
 
 ### 4.2.1 Comparison Across All Server Types
 
-This graph compares all three server implementations directly across the three test configurations.
+This graph compares all three server implementations directly across the three test configurations. It shows the average of what scored the best across all 9 tests conducted across the three different strategies
 
-[Scheduler Comparison]
+![Scheduling Algorithm Performance Comparison](images/scheduling-algorithm-comparison.png)
 
-
-### 4.2.2 FIFO Server Results
-
-This graph shows how FIFO behaves across Uniform, Mixed, and High-Spread priority scenarios.
-
-[FIFO Score Comparison]
+![Scheduler Performance vs Priority Parameter λ](images/scheduler-performance-vs-lambda.png)
 
 
 
-### 4.2.3 Priority Queue (Static) Results
-
-This graph shows the performance of the static priority queue implementation.
-
-[Priority Score Comparison]
 
 
 
-### 4.2.4 Preemptive Priority Queue Results
 
-This graph shows the performance of the preemptive priority implementation.
-
-[Preemptive Score Comparison]
-
-
-
-### 4.3 Interpretation of Results
+Interpretation of Results
 
 Across all plots:
 
