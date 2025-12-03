@@ -1068,13 +1068,13 @@ Can we improve responsiveness and throughput by introducing a thread pool, and d
 
 Using a thread pool will reduce queue buildup and improve latency under load. Chunking bruteforce tasks into smaller units will further improve responsiveness by enabling finer-grained scheduling and better thread utilization, especially when requests arrive rapidly and with mixed priorities.
 
-## 3. Experiment Design
+## 3.1 Experiment Design
 
 Three implementations were compared:
 
 -   **Baseline**: Single-threaded, handles one request at a time.
 -   **Thread Pool (No Chunking)**: Fixed-size pool of worker threads executing full bruteforce tasks.
--   **Thread Pool (With Chunked Bruteforce Tasks)**: Tasks are split into smaller chunks and distributed across threads.
+-   **Thread Pool (With Chunked Bruteforce Tasks)**: Tasks are split into smaller chunks and a dispatcher distributed chunks across threads.
 
 Each implementation was tested under three load scenarios:
 
@@ -1095,10 +1095,21 @@ Metrics recorded:
 -   **Queue Depth Over Time**: Logged at each enqueue and dequeue event, recording the current queue size and timestamp. This captures how the backlog grows or shrinks throughout execution.
 
 -   **Thread Idle Time**: Each thread logs how long it waits for work between tasks. Idle duration is measured from the moment it starts waiting until it successfully dequeues a task.
--   **Max Queue Depth**: xyz
--   **Avg Thread Idle %**: xyz
 
 ---
+## 3.2 How each implementation works?
+
+Both implmentations define a max heap, which has special interactive functions that utilize mutex locks to prevent race conditions between threads. The difference between the implementation come with the **DATA** stored in this max heap structure (ie the nodes).
+
+-   **Thread Pool (No Chunking)**
+    -   The only nodes inserted to the head are the client requests themselves and the corresponding bruteforce task that spawns from the request.
+    -   Each bruteforce "task" is given its related priority and designated as resumable (which just means it gets requeued if it doesnt finish), so that given a higher priority task the thread can switch
+        - However, after further testing (as you see later) the queue doesnt seem to expand as expected indicating that this doesn't always work in this implementation
+-   **Thread Pool (With Chunking)**
+    -   This method keeps the client request node on the heap, but breaks the bruteforce task into a dispatcher and a chunk. 
+    -   A dispatcher "task" is enqueued from a client request and, once picked up by a thread, will break up bruteforce task into "chunks" by taking the start,end, and a defined chunk range.
+    -   Chunks act as smaller bruteforce tasks with special logic to indicate if a answer is found, thus allowing many threads to parralize the same request.
+        - Chunks are also resumable (and can be requeued) meaning if a dispatcher/chunks appear with a higher priority the threads pull those off the heap first.      
 
 ## 4.1 Results (Thread Specific Performance)
 
@@ -1195,7 +1206,7 @@ Metrics recorded:
 -   **Chunking bruteforce tasks further improved responsiveness**, especially under short-delay, high-priority-spread conditions.
 -   **Thread idle time decreased** as request pacing increased, indicating better utilization.
 -   **Baseline performance degraded** under fast, heavy load due to its single-threaded bottleneck.
--   **Chunking helped smooth out queue spikes**, suggesting better load distribution and fairness.
+-   No chunking had **minimal queue spikes** because without a dispathcer threads seemed to run only the request they just obtained.
 
 ---
 
@@ -1215,7 +1226,7 @@ TODO.
 
 ---
 
-# Fixes in final implementation
+# Fixes in Final Implementation (Based on experiemnt 4b)
 
 _Conducted by Vincent Van Schependom (**s251739**)_
 
