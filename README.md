@@ -1230,11 +1230,11 @@ Implementing priority-aware scheduling will reduce the weighted latency score by
 
 ## 3. Experiment Design
 
-Three implementations were compared:
+I compared 3 implementations:
 
-- **FIFO (First-In-First-Out)**: Requests are processed in the order they arrive, regardless of priority level. This serves as the baseline.
-- **Priority Queue (Static)**: Requests are always processed in strict priority order (highest priority first), using a priority queue data structure.
-- **Priority Queue (Preemptive)**: High-priority requests can preempt or interrupt low-priority work in progress, allowing immediate processing of urgent requests.
+- **FIFO (First-In-First-Out)**: Requests are processed in the order they arrive, regardless of priority level. This is the baseline.
+- **Priority Queue (Static)**: Requests are always processed in strict priority order (highes first), using a priority queue
+- **Priority Queue (Preemptive)**: High-priority requests can preempt or interrupt low-priority work in progress, letting immediate processing of urgent requests happen.
 
 Each implementation was tested under three priority distribution scenarios:
 
@@ -1251,32 +1251,29 @@ The following metrics are produced directly by the client and were used to evalu
 
 - **Weighted Latency Score**  
   The primary performance metric. Computed by the client as (1/N)*(The sum of latency*priority)
-  Higher-priority requests contribute more heavily to the score.
+  Higher-priority requests contribute more heavily to the score
 
 - **Average Latency (ms)**  
   Mean latency across all requests, regardless of priority.
 
 - **Reliability (%)**  
-  Percentage of successfully completed requests (expected to be 100%).
+  Percentage of successfully completed requests (should be 100%)
 
 - **Priority Distribution**  
   The actual distribution of priorities used during the test, based on the client's `lambda` parameter.
 
 ### How Metrics Were Timed
 
-All timing is handled internally by the client. Each request is timed as follows:
+All timing is handled internally by the client by measuring the duration between start and end times, used for avg latency and weighted latency scores
 
 - **Start**: When the server accepts the client connection and the request packet is received.  
 - **End**: When the server sends the response and closes the client connection.
-
-The duration between these two events is the request's total latency, which is used for both the *Average Latency* and *Weighted Latency Score* calculations.
 
 ---
 
 ## 4. Results & Visualizations
 
-This section summarizes the performance of all three server implementations across the three priority test scenarios. The primary metric used for comparison is the **Weighted Latency Score**, where lower values indicate better performance.
-
+This section summarizes the performance of all three server implementations across the three priority test scenarios
 ### 4.1 Weighted Latency Score Summary Table
 
 This table shows the weighted latency score produced by each server under all three test scenarios:
@@ -1287,14 +1284,13 @@ This table shows the weighted latency score produced by each server under all th
 | **Priority**  | 9,172,220                  | 48,721,573               | 42,640,374                      |
 | **Preemptive**| 10,830,741                 | 41,904,116               | 55,770,271                      |
 
-**Key Observation:**  
 FIFO achieves the lowest (best) score in all three scenarios.
 
 ---
 
 ### 4.2 Visualizations
 
-Below I organized are the visualizations generated from the full dataset for easier understanding.
+Below I organized are the visualizations generated from the full dataset for easier understanding
 
 ---
 
@@ -1342,7 +1338,6 @@ Across all plots:
 So, **priority reordering does not improve performance for this CPU-bound workload**, and the overhead of maintaining priority queues or preempting tasks outweighs any theoretical benefit.
 
 ---
-
 
 ## 5. Analysis
 
@@ -1409,38 +1404,34 @@ The results highlight several important conclusions about scheduling for this sp
 
 ### 5.3 Why Priority Scheduling Did Not Help
 
-Although priority scheduling is beneficial in many real systems (e.g., OS schedulers, I/O-bound workloads, interactive systems), the following characteristics of this experiment limit its usefulness:
+Although priority scheduling is beneficial in many systems, the following characteristics of this experiment are what probably limit it here:
 
-1. **All tasks have nearly identical execution time.**  
-   Priority only helps when short tasks can bypass long tasks.
-
+1. **The queue and thread-pool implementations introduce overhead.**  
+   Priority scheduling adds computational cost on each request; FIFO does not
+   
 2. **Requests are CPU-bound with no waiting or I/O overlap.**  
-   There is no advantage to switching tasks mid-execution.
+   There is no advantage to switching tasks mid-execution
 
 3. **The weighted latency score penalizes latency, not throughput.**  
-   Priority scheduling does not reduce total work—only rearranges it.
+   Priority scheduling does not reduce total work—only rearranges it
 
-4. **The queue and thread-pool implementations introduce overhead.**  
-   Priority scheduling adds computational cost per request; FIFO does not.
 
-Together, these factors explain why FIFO remains the dominant performer.
+These could be why FIFO = dominant performer
 
 ---
 
 ## 6. Conclusion
 
-### 6.1 Hypothesis Outcome
+### 6.1 Hypothesis Evaluation and Outcome
 The hypothesis that priority-aware scheduling would reduce the weighted latency score was **not supported**. Across all tests—uniform, mixed, and high-spread—**FIFO consistently produced the lowest weighted latency score**, outperforming both the static and preemptive priority schedulers.
 
-### 6.2 Key Findings
 - **FIFO is the most efficient strategy** for this workload, with the lowest scores in all scenarios.  
 - **Priority scheduling adds overhead** (heap operations, thread-pool coordination) that outweighs its benefits when all requests take roughly the same time to process.  
 - **Preemption is the most expensive**, performing worst due to interruption and re-enqueue overhead.
 
-### 6.3 Why This Happens
 This experiment uses **CPU-bound, uniform-cost tasks**. Since every request takes nearly the same amount of time, reordering them by priority does **not** meaningfully reduce latency. The extra computation required for priority handling lowers performance instead of improving it.
 
-### 6.4 Takeaways
+### 6.2 My Takeaways
 - For uniform, CPU-heavy workloads, **simple scheduling (FIFO)** is optimal.
 - Priority scheduling only helps when task durations vary or when delaying low-priority work meaningfully benefits high-priority work.
 - The experiment reinforces the importance of empirical testing rather than assuming priority scheduling will always improve performance.
