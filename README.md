@@ -1269,7 +1269,7 @@ All timing is handled internally by the client by measuring the duration between
 - **Start**: When the server accepts the client connection and the request packet is received.  
 - **End**: When the server sends the response and closes the client connection.
 
----
+
 
 ## 4. Results & Visualizations
 
@@ -1286,21 +1286,18 @@ This table shows the weighted latency score produced by each server under all th
 
 FIFO achieves the lowest (best) score in all three scenarios.
 
----
 
 ### 4.2 Visualizations
 
 Below I organized are the visualizations generated from the full dataset for easier understanding
 
----
 
 ### 4.2.1 Comparison Across All Server Types
 
 This graph compares all three server implementations directly across the three test configurations.
 
-[Combined Server Performance Comparison]
+[Scheduler Comparison]
 
----
 
 ### 4.2.2 FIFO Server Results
 
@@ -1308,7 +1305,7 @@ This graph shows how FIFO behaves across Uniform, Mixed, and High-Spread priorit
 
 [FIFO Score Comparison]
 
----
+
 
 ### 4.2.3 Priority Queue (Static) Results
 
@@ -1316,7 +1313,7 @@ This graph shows the performance of the static priority queue implementation.
 
 [Priority Score Comparison]
 
----
+
 
 ### 4.2.4 Preemptive Priority Queue Results
 
@@ -1324,7 +1321,7 @@ This graph shows the performance of the preemptive priority implementation.
 
 [Preemptive Score Comparison]
 
----
+
 
 ### 4.3 Interpretation of Results
 
@@ -1337,7 +1334,7 @@ Across all plots:
 
 So, **priority reordering does not improve performance for this CPU-bound workload**, and the overhead of maintaining priority queues or preempting tasks outweighs any theoretical benefit.
 
----
+
 
 ## 5. Analysis
 
@@ -1381,7 +1378,7 @@ This directly contradicts the initial hypothesis, which assumed that serving hig
    - Preemption performs worst due to task interruption, context switching, and re-enqueuing costs.
    - FIFO, with its simple O(1) enqueue/dequeue behavior, scales more efficiently.
 
----
+
 
 ### 5.2 Implications
 
@@ -1400,7 +1397,7 @@ The results highlight several important conclusions about scheduling for this sp
   This experiment used **CPU-bound**, **uniform-cost**, **hash-search requests**.  
   Since every request takes roughly the same time, reordering them based on priority rarely improves overall performance.
 
----
+
 
 ### 5.3 Why Priority Scheduling Did Not Help
 
@@ -1418,7 +1415,7 @@ Although priority scheduling is beneficial in many systems, the following charac
 
 These could be why FIFO = dominant performer
 
----
+
 
 ## 6. Conclusion
 
@@ -1436,7 +1433,7 @@ This experiment uses **CPU-bound, uniform-cost tasks**. Since every request take
 - Priority scheduling only helps when task durations vary or when delaying low-priority work meaningfully benefits high-priority work.
 - The experiment reinforces the importance of empirical testing rather than assuming priority scheduling will always improve performance.
 
-
+---
 
 
 
