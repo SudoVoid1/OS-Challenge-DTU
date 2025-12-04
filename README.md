@@ -15,16 +15,16 @@ The server must accept client **requests** that contain:
 -   A SHA-256 hash to reverse
     -   The hash is provided as a 32-byte array.
     -   The input that produced this hash is guaranteed to be a **64-bit unsigned integer**
--   A `start` and `end` value, which define the search interval for possible inputs, i.e. $[\text{start}, \text{end})$.
+-   A `start` and `end` value, which define the search interval for possible inputs
     -   This limits the brute-force search to a manageable subset of the full 64-bit space
-    -   Without this, we would need to search from `0x0` to `0xFFFFFFFFFFFFFFFF`, giving us $2^{64}$ possible values - over 18 quintillion possibilities!
+    -   Without this, we would need to search from `0x0` to `0xFFFFFFFFFFFFFFFF`, giving us 2^64 possible values - over 18 quintillion possibilities!
 -   A `priority` level for the request.
 
 ### Server Requirements
 
 The server must:
 
--   Correctly implement the protocol defined in the [assignment](assignment/os-challenge-doc.pdf).
+-   Correctly implement the protocol defined in the assignment.
 -   Communicate using **TCP** sockets, where each connection represents one reverse hashing request.
 -   Respond with exactly an **8-byte message** containing the discovered (64-bit unsigned integer) input.
 -   Handle multiple **concurrent** client connections efficiently.
@@ -818,9 +818,9 @@ I ran a couple of different `client` scripts, which can all be found in `benchma
 | **Min latency (ms)**   | 0.35               | 0.35                | 0.35                 |
 | **Max latency (ms)**   | 15.37              | 27.42               | 31.95                |
 
-![test 1 - total time](performance/runs-on-vm/client-rapid/graphs/6_total_execution_time.png)
-![test 1 - concurrency](performance/runs-on-vm/client-rapid/graphs/4_concurrency_timeline.png)
-![test 1 - boxplot request duration](performance/runs-on-vm/client-rapid/graphs/1_duration_distribution_boxplot.png)
+![test 1 - total time](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-rapid/graphs/6_total_execution_time.png)
+![test 1 - concurrency](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-rapid/graphs/4_concurrency_timeline.png)
+![test 1 - boxplot request duration](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-rapid/graphs/1_duration_distribution_boxplot.png)
 
 #### III) Analysis
 
@@ -853,9 +853,9 @@ Now, we use the same parameters as in Test 1, but increase the difficulty of eac
 | **Min latency (ms)**   | 0.38               | 0.34                | 0.34                 |
 | **Max latency (ms)**   | 112.91             | 1244.30             | 235.05               |
 
-![test 2 - total time](performance/runs-on-vm/client-rapid-harder/graphs/6_total_execution_time.png)
-![test 2 - concurrency](performance/runs-on-vm/client-rapid-harder/graphs/4_concurrency_timeline.png)
-![test 2 - boxplot request duration](performance/runs-on-vm/client-rapid-harder/graphs/1_duration_distribution_boxplot.png)
+![test 2 - total time](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-rapid-harder/graphs/6_total_execution_time.png)
+![test 2 - concurrency](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-rapid-harder/graphs/4_concurrency_timeline.png)
+![test 2 - boxplot request duration](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-rapid-harder/graphs/1_duration_distribution_boxplot.png)
 
 #### III) Analysis
 
@@ -897,9 +897,9 @@ This test simulates a more realistic server workload with moderate difficulty re
 | **Min latency (ms)**   | 3.43               | 3.33                | 3.32                 |
 | **Max latency (ms)**   | 1213.38            | 1126.68             | 1151.60              |
 
-![test 3 - total time](performance/runs-on-vm/client-milestone/graphs/6_total_execution_time.png)
-![test 3 - concurrency](performance/runs-on-vm/client-milestone/graphs/4_concurrency_timeline.png)
-![test 3 - boxplot request duration](performance/runs-on-vm/client-milestone/graphs/1_duration_distribution_boxplot.png)
+![test 3 - total time](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-milestone/graphs/6_total_execution_time.png)
+![test 3 - concurrency](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-milestone/graphs/4_concurrency_timeline.png)
+![test 3 - boxplot request duration](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-milestone/graphs/1_duration_distribution_boxplot.png)
 
 #### III) Analysis
 
@@ -936,9 +936,9 @@ In the previous test, the delay between requests was quite high (600ms), which l
 | **Min latency (ms)**   | 3.47               | 3.45                | 11.40                |
 | **Max latency (ms)**   | 1146.20            | **23439.40**        | 2261.13              |
 
-![test 4 - total time](performance/runs-on-vm/client-milestone-faster/graphs/6_total_execution_time.png)
-![test 4 - concurrency](performance/runs-on-vm/client-milestone-faster/graphs/4_concurrency_timeline.png)
-![test 4 - boxplot request duration](performance/runs-on-vm/client-milestone-faster/graphs/1_duration_distribution_boxplot.png)
+![test 4 - total time](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-milestone-faster/graphs/6_total_execution_time.png)
+![test 4 - concurrency](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-milestone-faster/graphs/4_concurrency_timeline.png)
+![test 4 - boxplot request duration](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-milestone-faster/graphs/1_duration_distribution_boxplot.png)
 
 #### III) Analysis
 
@@ -981,7 +981,7 @@ This (and the following) test evaluates how each server implementation handles a
 | **Total time (s)**          | 3.77               | 3.85                | 3.77                 |
 | **Latency=total time (ms)** | 3765.03            | 3852.51             | 3772.05              |
 
-![test 5 - request duration](performance/runs-on-vm/client-single-big/graphs/2_duration_histograms_overlay.png)
+![test 5 - request duration](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-single-big/graphs/2_duration_histograms_overlay.png)
 
 #### III) Analysis
 
@@ -1015,7 +1015,7 @@ This test examines the overhead of each architecture on a **single, extremely li
 | --------------------------- | ------------------ | ------------------- | -------------------- |
 | **Latency=total time (ms)** | 5.10               | 9.23                | 5.05                 |
 
-![test 6 - request duration](performance/runs-on-vm/client-single-small/graphs/2_duration_histograms_overlay.png)
+![test 6 - request duration](experiments/3-Interrequest-Parallelism/performance/runs-on-vm/client-single-small/graphs/2_duration_histograms_overlay.png)
 
 #### III) Analysis
 
@@ -1097,6 +1097,7 @@ Metrics recorded:
 -   **Thread Idle Time**: Each thread logs how long it waits for work between tasks. Idle duration is measured from the moment it starts waiting until it successfully dequeues a task.
 
 ---
+
 ## 3.2 How each implementation works?
 
 Both implmentations define a max heap, which has special interactive functions that utilize mutex locks to prevent race conditions between threads. The difference between the implementation come with the **DATA** stored in this max heap structure (ie the nodes).
@@ -1104,12 +1105,12 @@ Both implmentations define a max heap, which has special interactive functions t
 -   **Thread Pool (No Chunking)**
     -   The only nodes inserted to the head are the client requests themselves and the corresponding bruteforce task that spawns from the request.
     -   Each bruteforce "task" is given its related priority and designated as resumable (which just means it gets requeued if it doesnt finish), so that given a higher priority task the thread can switch
-        - However, after further testing (as you see later) the queue doesnt seem to expand as expected indicating that this doesn't always work in this implementation
+        -   However, after further testing (as you see later) the queue doesnt seem to expand as expected indicating that this doesn't always work in this implementation
 -   **Thread Pool (With Chunking)**
-    -   This method keeps the client request node on the heap, but breaks the bruteforce task into a dispatcher and a chunk. 
+    -   This method keeps the client request node on the heap, but breaks the bruteforce task into a dispatcher and a chunk.
     -   A dispatcher "task" is enqueued from a client request and, once picked up by a thread, will break up bruteforce task into "chunks" by taking the start,end, and a defined chunk range.
     -   Chunks act as smaller bruteforce tasks with special logic to indicate if a answer is found, thus allowing many threads to parralize the same request.
-        - Chunks are also resumable (and can be requeued) meaning if a dispatcher/chunks appear with a higher priority the threads pull those off the heap first.      
+        -   Chunks are also resumable (and can be requeued) meaning if a dispatcher/chunks appear with a higher priority the threads pull those off the heap first.
 
 ## 4.1 Results (Thread Specific Performance)
 
@@ -1232,60 +1233,58 @@ Implementing priority-aware scheduling will reduce the weighted latency score by
 
 I compared 3 implementations:
 
-- **FIFO (First-In-First-Out)**: Requests are processed in the order they arrive, regardless of priority level. This is the baseline.
-- **Priority Queue (Static)**: Requests are always processed in strict priority order (highes first), using a priority queue
-- **Priority Queue (Preemptive)**: High-priority requests can preempt or interrupt low-priority work in progress, letting immediate processing of urgent requests happen.
+-   **FIFO (First-In-First-Out)**: Requests are processed in the order they arrive, regardless of priority level. This is the baseline.
+-   **Priority Queue (Static)**: Requests are always processed in strict priority order (highes first), using a priority queue
+-   **Priority Queue (Preemptive)**: High-priority requests can preempt or interrupt low-priority work in progress, letting immediate processing of urgent requests happen.
 
 Each implementation was tested under three priority distribution scenarios:
 
-- **Uniform Priority**: All requests have the same priority level (priority = 1).
-    - `run-client-uniform-priority-long-delay.sh`
-- **Mixed Priority Spread**: Requests have a moderate range of priorities (e.g., priorities 1-8), following a mixed distribution.
-    - `run-client-mixed-priority-medium-delay.sh`
-- **High Priority Spread**: Requests span the full priority range (priorities 1-16), with an exponential distribution favoring lower priorities but including high-priority requests.
-    - `run-client-highspread-priority-short-delay.sh`
+-   **Uniform Priority**: All requests have the same priority level (priority = 1).
+    -   `run-client-uniform-priority-long-delay.sh`
+-   **Mixed Priority Spread**: Requests have a moderate range of priorities (e.g., priorities 1-8), following a mixed distribution.
+    -   `run-client-mixed-priority-medium-delay.sh`
+-   **High Priority Spread**: Requests span the full priority range (priorities 1-16), with an exponential distribution favoring lower priorities but including high-priority requests.
+    -   `run-client-highspread-priority-short-delay.sh`
 
 ## Metrics Recorded
 
 The following metrics are produced directly by the client and were used to evaluate each server implementation:
 
-- **Weighted Latency Score**  
-  The primary performance metric. Computed by the client as (1/N)*(The sum of latency*priority)
-  Higher-priority requests contribute more heavily to the score
+-   **Weighted Latency Score**  
+    The primary performance metric. Computed by the client as (1/N)*(The sum of latency*priority)
+    Higher-priority requests contribute more heavily to the score
 
-- **Average Latency (ms)**  
-  Mean latency across all requests, regardless of priority.
+-   **Average Latency (ms)**  
+    Mean latency across all requests, regardless of priority.
 
-- **Reliability (%)**  
-  Percentage of successfully completed requests (should be 100%)
+-   **Reliability (%)**  
+    Percentage of successfully completed requests (should be 100%)
 
-- **Priority Distribution**  
-  The actual distribution of priorities used during the test, based on the client's `lambda` parameter.
+-   **Priority Distribution**  
+    The actual distribution of priorities used during the test, based on the client's `lambda` parameter.
 
 ### How Metrics Were Timed
 
 All timing is handled internally by the client by measuring the duration between start and end times, used for avg latency and weighted latency scores
 
-- **Start**: When the server accepts the client connection and the request packet is received.  
-- **End**: When the server sends the response and closes the client connection.
-
-
+-   **Start**: When the server accepts the client connection and the request packet is received.
+-   **End**: When the server sends the response and closes the client connection.
 
 ## 4. Results & Visualizations
 
 This section summarizes the performance of all three server implementations across the three priority test scenarios
+
 ### 4.1 Weighted Latency Score Summary Table
 
 This table shows the weighted latency score produced by each server under all three test scenarios:
 
-| Server Type   | Test 1: Uniform (λ = 0.0) | Test 2: Mixed (λ = 1.0) | Test 3: High Priority (λ = 1.5) |
-|---------------|----------------------------|---------------------------|----------------------------------|
-| **FIFO**      | **8,041,250**              | **35,409,754**           | **37,840,483**                  |
-| **Priority**  | 9,172,220                  | 48,721,573               | 42,640,374                      |
-| **Preemptive**| 10,830,741                 | 41,904,116               | 55,770,271                      |
+| Server Type    | Test 1: Uniform (λ = 0.0) | Test 2: Mixed (λ = 1.0) | Test 3: High Priority (λ = 1.5) |
+| -------------- | ------------------------- | ----------------------- | ------------------------------- |
+| **FIFO**       | **8,041,250**             | **35,409,754**          | **37,840,483**                  |
+| **Priority**   | 9,172,220                 | 48,721,573              | 42,640,374                      |
+| **Preemptive** | 10,830,741                | 41,904,116              | 55,770,271                      |
 
 FIFO achieves the lowest (best) score in all three scenarios.
-
 
 ### 4.2 Visualizations
 
@@ -1300,24 +1299,16 @@ This graph compares all three server implementations directly across the three t
 
 ![Scheduler Performance vs Priority Parameter λ](images/scheduler-performance-vs-lambda.png)
 
-
-
-
-
-
-
 Interpretation of Results
 
 Across all plots:
 
-- FIFO consistently had the **best weighted latency score**.
-- Priority scheduling introduces measurable overhead without improving results.
-- Preemption generates the highest overhead and performs the worst—especially under high concurrency.
-- Even as λ increases (more high-priority requests), FIFO still outperforms both priority-aware methods.
+-   FIFO consistently had the **best weighted latency score**.
+-   Priority scheduling introduces measurable overhead without improving results.
+-   Preemption generates the highest overhead and performs the worst—especially under high concurrency.
+-   Even as λ increases (more high-priority requests), FIFO still outperforms both priority-aware methods.
 
 So, **priority reordering does not improve performance for this CPU-bound workload**, and the overhead of maintaining priority queues or preempting tasks outweighs any theoretical benefit.
-
-
 
 ## 5. Analysis
 
@@ -1331,56 +1322,56 @@ This directly contradicts the initial hypothesis, which assumed that serving hig
 #### Key Findings per Test Scenario
 
 1. **Test 1 — Uniform Priority (λ = 0.0)**
-   - FIFO: **8,041,250** (best)
-   - Priority: 9,172,220 (≈14% worse)
-   - Preemptive: 10,830,741 (≈35% worse)
 
-   **Explanation:**  
-   With all requests having the same priority, there is no opportunity for priority scheduling to provide any benefit.  
-   The priority and preemptive implementations simply incur additional overhead (heap operations, per-request priority checks, and thread-pool synchronization) without gaining any score advantage.
+    - FIFO: **8,041,250** (best)
+    - Priority: 9,172,220 (≈14% worse)
+    - Preemptive: 10,830,741 (≈35% worse)
+
+    **Explanation:**  
+    With all requests having the same priority, there is no opportunity for priority scheduling to provide any benefit.  
+    The priority and preemptive implementations simply incur additional overhead (heap operations, per-request priority checks, and thread-pool synchronization) without gaining any score advantage.
 
 2. **Test 2 — Mixed Priority (λ = 1.0)**
-   - FIFO: **35,409,754** (best)
-   - Preemptive: 41,904,116 (≈18% worse)
-   - Priority: 48,721,573 (≈38% worse)
 
-   **Explanation:**  
-   Even with a moderate spread of priorities, FIFO continues to outperform.  
-   While priority scheduling theoretically should help high-priority requests complete sooner, the implementation cost—particularly maintaining a max-heap—adds significant overhead.  
-   This overhead outweighs any benefit from request reordering.
+    - FIFO: **35,409,754** (best)
+    - Preemptive: 41,904,116 (≈18% worse)
+    - Priority: 48,721,573 (≈38% worse)
+
+    **Explanation:**  
+    Even with a moderate spread of priorities, FIFO continues to outperform.  
+    While priority scheduling theoretically should help high-priority requests complete sooner, the implementation cost—particularly maintaining a max-heap—adds significant overhead.  
+    This overhead outweighs any benefit from request reordering.
 
 3. **Test 3 — High Priority Spread (λ = 1.5)**
-   - FIFO: **37,840,483** (best)
-   - Priority: 42,640,374 (≈13% worse)
-   - Preemptive: 55,770,271 (≈47% worse)
 
-   **Explanation:**  
-   This test introduces the highest concurrency and largest priority variation, where priority scheduling *should* have the clearest benefit.  
-   Instead:
-   - Priority scheduling still cannot compensate for overhead.
-   - Preemption performs worst due to task interruption, context switching, and re-enqueuing costs.
-   - FIFO, with its simple O(1) enqueue/dequeue behavior, scales more efficiently.
+    - FIFO: **37,840,483** (best)
+    - Priority: 42,640,374 (≈13% worse)
+    - Preemptive: 55,770,271 (≈47% worse)
 
+    **Explanation:**  
+    This test introduces the highest concurrency and largest priority variation, where priority scheduling _should_ have the clearest benefit.  
+    Instead:
 
+    - Priority scheduling still cannot compensate for overhead.
+    - Preemption performs worst due to task interruption, context switching, and re-enqueuing costs.
+    - FIFO, with its simple O(1) enqueue/dequeue behavior, scales more efficiently.
 
 ### 5.2 Implications
 
 The results highlight several important conclusions about scheduling for this specific workload:
 
-- **Simplicity is a performance advantage.**  
-  FIFO’s constant-time operations make it highly efficient under heavy CPU load.
+-   **Simplicity is a performance advantage.**  
+    FIFO’s constant-time operations make it highly efficient under heavy CPU load.
 
-- **Priority queue overhead is non-trivial.**  
-  The O(log n) cost of maintaining a binary heap meaningfully increases latency.
+-   **Priority queue overhead is non-trivial.**  
+    The O(log n) cost of maintaining a binary heap meaningfully increases latency.
 
-- **Preemption is expensive.**  
-  Interrupting threads, saving state, and re-enqueuing adds substantial overhead—especially harmful in CPU-bound tasks.
+-   **Preemption is expensive.**  
+    Interrupting threads, saving state, and re-enqueuing adds substantial overhead—especially harmful in CPU-bound tasks.
 
-- **Workload characteristics matter.**  
-  This experiment used **CPU-bound**, **uniform-cost**, **hash-search requests**.  
-  Since every request takes roughly the same time, reordering them based on priority rarely improves overall performance.
-
-
+-   **Workload characteristics matter.**  
+    This experiment used **CPU-bound**, **uniform-cost**, **hash-search requests**.  
+    Since every request takes roughly the same time, reordering them based on priority rarely improves overall performance.
 
 ### 5.3 Why Priority Scheduling Did Not Help
 
@@ -1388,37 +1379,33 @@ Although priority scheduling is beneficial in many systems, the following charac
 
 1. **The queue and thread-pool implementations introduce overhead.**  
    Priority scheduling adds computational cost on each request; FIFO does not
-   
 2. **Requests are CPU-bound with no waiting or I/O overlap.**  
    There is no advantage to switching tasks mid-execution
 
 3. **The weighted latency score penalizes latency, not throughput.**  
    Priority scheduling does not reduce total work—only rearranges it
 
-
 These could be why FIFO = dominant performer
-
-
 
 ## 6. Conclusion
 
 ### 6.1 Hypothesis Evaluation and Outcome
+
 The hypothesis that priority-aware scheduling would reduce the weighted latency score was **not supported**. Across all tests—uniform, mixed, and high-spread—**FIFO consistently produced the lowest weighted latency score**, outperforming both the static and preemptive priority schedulers.
 
-- **FIFO is the most efficient strategy** for this workload, with the lowest scores in all scenarios.  
-- **Priority scheduling adds overhead** (heap operations, thread-pool coordination) that outweighs its benefits when all requests take roughly the same time to process.  
-- **Preemption is the most expensive**, performing worst due to interruption and re-enqueue overhead.
+-   **FIFO is the most efficient strategy** for this workload, with the lowest scores in all scenarios.
+-   **Priority scheduling adds overhead** (heap operations, thread-pool coordination) that outweighs its benefits when all requests take roughly the same time to process.
+-   **Preemption is the most expensive**, performing worst due to interruption and re-enqueue overhead.
 
 This experiment uses **CPU-bound, uniform-cost tasks**. Since every request takes nearly the same amount of time, reordering them by priority does **not** meaningfully reduce latency. The extra computation required for priority handling lowers performance instead of improving it.
 
 ### 6.2 My Takeaways
-- For uniform, CPU-heavy workloads, **simple scheduling (FIFO)** is optimal.
-- Priority scheduling only helps when task durations vary or when delaying low-priority work meaningfully benefits high-priority work.
-- The experiment reinforces the importance of empirical testing rather than assuming priority scheduling will always improve performance.
+
+-   For uniform, CPU-heavy workloads, **simple scheduling (FIFO)** is optimal.
+-   Priority scheduling only helps when task durations vary or when delaying low-priority work meaningfully benefits high-priority work.
+-   The experiment reinforces the importance of empirical testing rather than assuming priority scheduling will always improve performance.
 
 ---
-
-
 
 # Fixes in Final Implementation (Based on experiment 4b)
 
