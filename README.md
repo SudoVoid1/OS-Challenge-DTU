@@ -305,7 +305,6 @@ Caching repeated request results will reduce average latency and improve score. 
 
 Three implementations were compared:
 
--   **Reference Server**: TODO
 -   **Baseline (our current implementation)**: All requests are brute-forced.
 -   **Cached (No Bloom)**: Caches results using a linear-probing hash table.
 
